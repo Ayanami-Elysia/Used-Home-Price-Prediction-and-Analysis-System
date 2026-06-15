@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房价信息可视化分析系统</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login-cyber.css') }}">
+    <script type="text/javascript" src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+</head>
+<body>
+<div class="login-cyber-bg" aria-hidden="true"></div>
+<div id="particles-js"></div>
+
+<!--登录注册表-->
+<div class="wel" id="from">
+    <div class="system-title">
+        <h1>二手房数据分析平台</h1>
+        <p>AI驱动的房价信息可视化分析系统</p>
+    </div>
+    <!-- 登录窗体 -->
+    <div class="auth-form" id="denglu">
+        <form action="" method="post">
+            <div class="flrg">
+                <h3>系统登录</h3>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-user"></i>
+                        <input type="text" class="in-1" placeholder="请输入账号" id="username">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-lock"></i>
+                        <input type="password" class="in-1" placeholder="请输入密码" id="password">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-role"></i>
+                        <select class="in-1" id="role">
+                            <option value="admin">管理员</option>
+                            <option value="user">用户</option>
+                            <option value="analyst">分析师</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="a">
+                    <button type="button" id="login">登录系统</button>
+                </div>
+                <div class="a">
+                    <div class="hr"></div>
+                </div>
+                <div class="a">
+                    <a href="javascript:void(0);" id="create">创建新账号</a>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- 注册窗体 -->
+    <div class="auth-form" id="zhuce" style="display: none;">
+        <form action="" method="post">
+            <div class="flrg">
+                <h3>注册新账号</h3>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-user"></i>
+                        <input type="text" class="in-1" placeholder="您的用户名" id="reg_username">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-lock"></i>
+                        <input type="password" class="in-1" placeholder="输入密码" id="reg_password">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-lock"></i>
+                        <input type="password" class="in-1" placeholder="再次确认密码" id="reg_confirm_password">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-phone"></i>
+                        <input type="text" class="in-1" placeholder="输入手机号码" id="reg_phone">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-email"></i>
+                        <input type="email" class="in-1" placeholder="输入邮箱地址" id="reg_email">
+                    </div>
+                </div>
+                <div class="a">
+                    <div class="input-icon">
+                        <i class="icon-role"></i>
+                        <select class="in-1" id="reg_role">
+                            <option value="user">用户</option>
+                            <option value="admin">管理员</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="a btn-group">
+                    <button type="button" id="register">注册</button>
+                    <button type="button" id="back_to_login">返回登录</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 在 body 中添加遮罩层 div -->
+<div class="overlay" id="overlay"></div>
+
+<!-- 底部版权信息 -->
+<div class="footer">
+    <p>©  房价信息可视化分析系统 </p>
+</div>
+
+<!-- 在 body 底部添加粒子特效的JS库 -->
+<script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+<script>
+// 初始化粒子效果
+document.addEventListener('DOMContentLoaded', function() {
+    if(typeof particlesJS !== 'undefined') {
+        particlesJS("particles-js", {
+            "particles": {
+                "number": {
+                    "value": 70,
+                    "density": {
+                        "enable": true,
+                        "value_area": 900
+                    }
+                },
+                "color": {
+                    "value": "#22d3ee"
+                },
+                "shape": {
+                    "type": "circle",
+                    "stroke": {
+                        "width": 0,
+                        "color": "#000000"
+                    }
+                },
+                "opacity": {
+                    "value": 0.7,
+                    "random": true,
+                    "anim": {
+                        "enable": true,
+                        "speed": 0.8,
+                        "opacity_min": 0.3,
+                        "sync": false
+                    }
+                },
+                "size": {
+                    "value": 3.5,
+                    "random": true,
+                    "anim": {
+                        "enable": true,
+                        "speed": 2,
+                        "size_min": 0.3,
+                        "sync": false
+                    }
+                },
+                "line_linked": {
+                    "enable": true,
+                    "distance": 150,
+                    "color": "#22d3ee",
+                    "opacity": 0.35,
+                    "width": 1
+                },
+                "move": {
+                    "enable": true,
+                    "speed": 1.5,
+                    "direction": "none",
+                    "random": true,
+                    "straight": false,
+                    "out_mode": "bounce",
+                    "bounce": false,
+                    "attract": {
+                        "enable": true,
+                        "rotateX": 600,
+                        "rotateY": 1200
+                    }
+                }
+            },
+            "interactivity": {
+                "detect_on": "canvas",
+                "events": {
+                    "onhover": {
+                        "enable": true,
+                        "mode": "grab"
+                    },
+                    "onclick": {
+                        "enable": true,
+                        "mode": "push"
+                    },
+                    "resize": true
+                },
+                "modes": {
+                    "grab": {
+                        "distance": 140,
+                        "line_linked": {
+                            "opacity": 1
+                        }
+                    },
+                    "bubble": {
+                        "distance": 400,
+                        "size": 40,
+                        "duration": 2,
+                        "opacity": 8,
+                        "speed": 3
+                    },
+                    "repulse": {
+                        "distance": 200,
+                        "duration": 0.4
+                    },
+                    "push": {
+                        "particles_nb": 4
+                    },
+                    "remove": {
+                        "particles_nb": 2
+                    }
+                }
+            },
+            "retina_detect": true
+        });
+    }
+});
+
+// 原有 jQuery 逻辑
+$(function(){
+    // 公共弹窗提示函数
+    function showMessage(message, type = 'success', duration = 3000) {
+        // 移除可能已存在的消息框
+        $('.message-box').remove();
+        
+        // 根据类型设置样式
+        let bgColor, icon;
+        switch(type) {
+            case 'success':
+                bgColor = 'rgba(6, 182, 212, 0.92)';
+                icon = '✓';
+                break;
+            case 'error':
+                bgColor = 'rgba(185, 28, 28, 0.92)';
+                icon = '✗';
+                break;
+            case 'warning':
+                bgColor = 'rgba(217, 119, 6, 0.92)';
+                icon = '⚠';
+                break;
+            case 'info':
+                bgColor = 'rgba(8, 145, 178, 0.92)';
+                icon = 'ℹ';
+                break;
+            default:
+                bgColor = 'rgba(6, 182, 212, 0.92)';
+                icon = '✓';
+        }
+        
+        // 创建消息框元素
+        const messageBox = $(`
+            <div class="message-box" style="background-color: ${bgColor}">
+                <span class="message-icon">${icon}</span>
+                <span class="message-text">${message}</span>
+            </div>
+        `);
+        
+        // 添加到页面
+        $('body').append(messageBox);
+        
+        // 显示消息框
+        setTimeout(() => {
+            messageBox.addClass('show');
+        }, 10);
+        
+        // 设置定时关闭
+        setTimeout(() => {
+            messageBox.removeClass('show');
+            setTimeout(() => {
+                messageBox.remove();
+            }, 300);
+        }, duration);
+    }
+    
+    // 登录功能
+    $("#login").click(function(){
+        var username=$("#username").val();
+        var password=$("#password").val();
+        var role = $('#role').val();
+        
+        // 添加表单验证
+        if(!username || !password) {
+            showMessage('请输入用户名和密码', 'warning');
+            return;
+        }
+        
+        var dataJ=JSON.stringify({'username':username,'password':password,'role':role});
+        console.log(dataJ);
+        $.ajax({
+            url: '/user/loginApi',
+            method: 'Post',
+            dataType: 'json',
+            data:dataJ,
+            contentType: 'application/json',
+            success: function (response) {
+                console.log(response);
+                if(response.code==200){
+                    // 将用户信息保存到 localStorage
+                    const userInfo = {
+                        user_id: response.data.user_id,
+                        username: response.data.username,
+                        nickname: response.data.nickname,
+                        role: response.data.role,
+                        role_key: response.data.role_key || 'user',
+                        email: response.data.email,
+                        phone: response.data.phone,
+                        sex: response.data.sex,
+                        age: response.data.age,
+                        loginTime: new Date().getTime() // 记录登录时间
+                    };
+                    
+                    // 存储到 localStorage
+                    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+                    localStorage.setItem('isLoggedIn', 'true');
+                    
+                    // 根据角色跳转页面
+                    if(response.data.role==="管理员"){
+                        window.location.href = '/adminHome';
+                    } else if(response.data.role_key==="analyst"){
+                        window.location.href = '/analyst';
+                    } else {
+                        window.location.href = '/';
+                    }
+                }else{
+                    showMessage(response.msg, 'error');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.log('Error: ' + error);
+                showMessage('登录失败，请检查用户名和密码', 'error');
+            }
+        });
+    });
+
+    // 简化显示注册表单
+    $("#create").click(function(){
+        $("#denglu").hide();
+        $("#zhuce").show();
+    });
+    
+    // 简化返回登录表单
+    $("#back_to_login").click(function(){
+        $("#zhuce").hide();
+        $("#denglu").show();
+    });
+    
+    // 注册功能
+    $("#register").click(function(){
+        var username = $("#reg_username").val();
+        var password = $("#reg_password").val();
+        var confirm_password = $("#reg_confirm_password").val();
+        var phone = $("#reg_phone").val();
+        var email = $("#reg_email").val();
+        var role = $("#reg_role").val();
+        
+        // 表单验证
+        if(!username || !password || !confirm_password || !phone || !email) {
+            showMessage("请填写所有必填项！", "warning");
+            return;
+        }
+        
+        if(password !== confirm_password) {
+            showMessage("两次输入的密码不一致！", "warning");
+            return;
+        }
+        
+        // 验证手机号格式
+        if(!/^1[3-9]\d{9}$/.test(phone)) {
+            showMessage("请输入正确的手机号码！", "warning");
+            return;
+        }
+        
+        // 验证邮箱格式
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showMessage("请输入正确的邮箱地址！", "warning");
+            return;
+        }
+        
+        var data = {
+            'username': username,
+            'password': password,
+            'phone': phone,
+            'email': email,
+            'role': role
+        };
+        
+        $.ajax({
+            url: '/user/registerApi',
+            method: 'POST',
+            dataType: 'json',
+            data: JSON.stringify(data),
+            contentType: 'application/json',
+            success: function(response) {
+                if(response.code === 200) {
+                    // 使用自定义弹窗替代alert
+                    showMessage("注册成功！即将返回登录界面", "success");
+                    
+                    // 延迟返回登录界面
+                    setTimeout(function() {
+                        $("#zhuce").hide();
+                        $("#denglu").show();
+                        // 清空注册表单
+                        $("#reg_username").val('');
+                        $("#reg_password").val('');
+                        $("#reg_confirm_password").val('');
+                        $("#reg_phone").val('');
+                        $("#reg_email").val('');
+                    }, 2000);
+                } else {
+                    showMessage(response.msg || "注册失败，请稍后再试", "error");
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error: ' + error);
+                showMessage("注册请求失败，请检查网络连接", "error");
+            }
+        });
+    });
+});
+
+// 添加一些辅助函数
+function validateEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validatePhone(phone) {
+    return /^1[3-9]\d{9}$/.test(phone);
+}
+</script>

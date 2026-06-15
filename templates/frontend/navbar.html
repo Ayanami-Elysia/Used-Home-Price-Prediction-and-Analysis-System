@@ -1,0 +1,25 @@
+<nav>
+    <div class="container nav-container">
+        <div class="logo">
+            <i class="fas fa-chart-line"></i>二手房数据分析平台
+        </div>
+        <div class="nav-links" id="nav-links">
+            <a href="/">首页</a>
+            <a href="/userportal" id="nav-user-portal" class="nav-extra" style="display:none;">用户中心</a>
+            <a href="/analyst" id="nav-analyst-portal" class="nav-extra" style="display:none;">分析师台</a>
+
+            <!-- 登录前显示登录按钮，登录后显示用户信息 -->
+            <a href="/login" class="login-btn" id="login-btn">登录</a>
+            <div class="user-dropdown" id="user-dropdown" style="display:none;">
+                <button class="user-dropdown-button">
+                    <i class="fas fa-user-circle"></i>
+                    <span id="username-display">用户名</span>
+                </button>
+                <div class="user-dropdown-content">
+                    <a href="/profile" id="show-profile-btn"><i class="fas fa-id-card"></i> 个人信息</a>
+                    <a href="#" class="nav-logout-btn" id="nav-logout-btn"><i class="fas fa-sign-out-alt"></i> 退出登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav> 

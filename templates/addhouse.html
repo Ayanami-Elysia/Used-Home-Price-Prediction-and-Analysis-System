@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>新增房源</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/xadmin.js') }}"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+</head>
+<body>
+<div class="layui-fluid" style="padding:20px;">
+    <form class="layui-form" id="addHouseForm">
+        <div class="layui-form-item">
+            <label class="layui-form-label">城市</label>
+            <div class="layui-input-block">
+                <input type="text" name="city" required lay-verify="required" placeholder="如：三亚" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">区域</label>
+            <div class="layui-input-block">
+                <input type="text" name="district" placeholder="如：崖州" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">房源标题</label>
+            <div class="layui-input-block">
+                <input type="text" name="property" placeholder="房源名称/小区" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">地址</label>
+            <div class="layui-input-block">
+                <input type="text" name="address" placeholder="详细地址" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">价格(万)</label>
+            <div class="layui-input-block">
+                <input type="number" name="price" placeholder="总价（万元）" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">单价</label>
+            <div class="layui-input-block">
+                <input type="text" name="unitPrice" placeholder="如：34076元/平" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">楼层</label>
+            <div class="layui-input-block">
+                <input type="text" name="floor" placeholder="如：高楼层" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">总楼层</label>
+            <div class="layui-input-block">
+                <input type="text" name="totalFloors" placeholder="如：共30层" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">户型</label>
+            <div class="layui-input-block">
+                <input type="text" name="houseType" placeholder="如：2室2厅" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">面积</label>
+            <div class="layui-input-block">
+                <input type="text" name="area" placeholder="如：72.78平米" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">朝向</label>
+            <div class="layui-input-block">
+                <input type="text" name="orientation" placeholder="如：南" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">图片链接</label>
+            <div class="layui-input-block">
+                <input type="text" name="img" placeholder="图片URL" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">详情链接</label>
+            <div class="layui-input-block">
+                <input type="text" name="link" placeholder="详情页URL" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="addHouse">提交</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+<script>
+layui.use('form', function () {
+    var form = layui.form;
+    form.on('submit(addHouse)', function (data) {
+        $.ajax({
+            url: '/house/add',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data.field),
+            success: function (res) {
+                if (res.code === 200) {
+                    layer.msg('新增成功', { icon: 1, time: 1000 }, function () {
+                        var index = parent.layer.getFrameIndex(window.name);
+                        parent.layer.close(index);
+                        parent.loadData(parent.currentParams);
+                    });
+                } else {
+                    layer.msg(res.msg || '新增失败', { icon: 2 });
+                }
+            },
+            error: function () { layer.msg('请求失败', { icon: 2 }); }
+        });
+        return false;
+    });
+});
+</script>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分析师工作台 - 二手房分析</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/frontend/common.css">
+    <link rel="stylesheet" href="/static/css/frontend/navbar.css">
+    <link rel="stylesheet" href="/static/css/frontend/footer.css">
+    <link rel="stylesheet" href="/static/css/frontend/analyst_portal.css">
+</head>
+<body>
+{% include 'frontend/navbar.html' %}
+
+<main class="container ap-main">
+    <header class="ap-header">
+        <h1><i class="fas fa-chart-area"></i> 分析师工作台</h1>
+        <p>数据挖掘摘要、推荐模型记录、分析报告与异常预警。</p>
+    </header>
+
+    <section class="ap-card">
+        <h2>数据分析与挖掘（摘要）</h2>
+        <button type="button" class="ap-btn" id="btn-mining">刷新摘要</button>
+        <p id="mining-error" class="ap-msg ap-msg-error" hidden></p>
+        <div id="mining-viz" class="ap-mining-viz">
+            <div class="ap-stat-row" id="mining-stats"></div>
+            <div id="mining-chart" class="ap-chart-wrap"></div>
+        </div>
+    </section>
+
+    <section class="ap-card">
+        <h2>模型构建与优化</h2>
+        <div class="ap-form-row">
+            <input type="text" id="m-name" placeholder="模型名称" value="推荐模型">
+            <input type="text" id="m-ver" placeholder="版本" value="v1.0">
+            <input type="text" id="m-status" placeholder="状态 draft/training/deployed" value="draft">
+        </div>
+        <p class="ap-form-hint">评估指标（保存时自动组合为模型记录）</p>
+        <div class="ap-metrics-form" id="m-metrics-form">
+            <label>NDCG@10 <input type="number" id="metric-ndcg" step="0.01" min="0" max="1" value="0.71" placeholder="0~1"></label>
+            <label>RMSE <input type="number" id="metric-rmse" step="0.1" min="0" value="11.2"></label>
+            <label>MSE <input type="number" id="metric-mse" step="0.1" min="0" placeholder="可选"></label>
+        </div>
+        <button type="button" class="ap-btn primary" id="btn-model-save">保存模型记录</button>
+        <h3>模型列表</h3>
+        <div id="model-list" class="ap-table-wrap"></div>
+    </section>
+
+    <section class="ap-card">
+        <h2>报告生成与分享</h2>
+        <input type="text" id="r-title" placeholder="报告标题" class="ap-input-block" value="月度市场简报">
+        <textarea id="r-summary" rows="2" placeholder="摘要（可读文字）" class="ap-input-block">区域均价与推荐效果回顾</textarea>
+        <fieldset class="ap-section-fieldset">
+            <legend>报告章节结构</legend>
+            <label class="ap-check"><input type="checkbox" name="r-sec" value="概览" checked> 概览</label>
+            <label class="ap-check"><input type="checkbox" name="r-sec" value="趋势" checked> 趋势</label>
+            <label class="ap-check"><input type="checkbox" name="r-sec" value="建议" checked> 建议</label>
+            <label class="ap-check ap-check-custom">其他章节（用顿号、逗号分隔）
+                <input type="text" id="r-sec-extra" placeholder="例如：风险提示、附录"></label>
+        </fieldset>
+        <button type="button" class="ap-btn primary" id="btn-report">生成报告</button>
+        <h3>报告列表</h3>
+        <div id="report-list" class="ap-table-wrap"></div>
+    </section>
+
+    <section class="ap-card">
+        <h2>异常检测与预警</h2>
+        <button type="button" class="ap-btn" id="btn-anom">刷新未处理</button>
+        <div id="anom-list" class="ap-table-wrap"></div>
+    </section>
+</main>
+
+{% include 'frontend/footer.html' %}
+<script src="/static/js/echarts.min.js"></script>
+<script src="/static/js/frontend/navbar.js"></script>
+<script src="/static/js/frontend/analyst_portal.js"></script>
+</body>
+</html>

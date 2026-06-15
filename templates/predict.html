@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>房价预测</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+    <style>
+        body { background:#f0f3f9; margin:0; font-family:'PingFang SC','Microsoft YaHei',sans-serif; }
+        .pg-header {
+            background: linear-gradient(135deg,#4b6cb7,#6690e8);
+            color:#fff; padding:14px 24px;
+            font-size:18px; font-weight:600; letter-spacing:1px;
+            display:flex; align-items:center; gap:12px;
+        }
+        .pg-header span { font-size:13px; font-weight:400; opacity:.8; }
+        .pg-body { display:grid; grid-template-columns:380px 1fr; gap:16px; padding:16px; }
+        .form-card, .result-card {
+            background:#fff; border-radius:10px;
+            box-shadow:0 2px 10px rgba(75,108,183,.10); padding:20px 24px;
+        }
+        .form-card h3, .result-card h3 {
+            font-size:14px; color:#4b6cb7; margin:0 0 16px;
+            border-left:4px solid #4b6cb7; padding-left:10px;
+        }
+        .layui-form-label { width:80px; }
+        .layui-input-block { margin-left:100px; }
+        .result-price {
+            font-size:48px; font-weight:700; color:#e07c39;
+            text-align:center; padding:30px 0 10px;
+        }
+        .result-price span { font-size:18px; color:#999; }
+        .result-range {
+            text-align:center; font-size:13px; color:#888; margin-bottom:20px;
+        }
+        .charts-grid {
+            display:grid; grid-template-columns:1fr 1fr;
+            gap:12px; margin-top:16px;
+        }
+        .charts-grid img {
+            width:100%; border-radius:8px;
+            box-shadow:0 1px 6px rgba(0,0,0,.08);
+            cursor:pointer; transition:transform .2s;
+        }
+        .charts-grid img:hover { transform:scale(1.02); }
+        .chart-label { font-size:12px; color:#888; text-align:center; margin-top:4px; }
+        .model-info {
+            background:#f8faff; border-radius:8px; padding:12px 16px;
+            font-size:13px; color:#555; margin-bottom:16px;
+            display:flex; gap:20px; flex-wrap:wrap;
+        }
+        .model-info b { color:#4b6cb7; }
+        .not-trained {
+            text-align:center; padding:40px;
+            color:#aaa; font-size:14px;
+        }
+        .not-trained .tip { margin-top:8px; font-size:12px; }
+        .btn-train {
+            display:inline-block; margin-top:12px;
+            padding:8px 24px; background:#e07c39; color:#fff;
+            border:none; border-radius:6px; cursor:pointer; font-size:13px;
+        }
+        .btn-train:hover { background:#c96830; }
+    </style>
+</head>
+<body>
+
+<div class="pg-header">
+    房价智能预测
+    <span>基于 XGBoost 模型，根据地区/楼层/户型/面积/朝向预测二手房价格</span>
+    <span id="modelStatusBadge" style="margin-left:auto;padding:3px 10px;border-radius:12px;font-size:12px;"></span>
+</div>
+
+<div class="pg-body">
+    <!-- 左侧：预测表单 -->
+    <div class="form-card">
+        <h3>输入房源信息</h3>
+        <form class="layui-form" id="predictForm">
+            <div class="layui-form-item">
+                <label class="layui-form-label">城市</label>
+                <div class="layui-input-block">
+                    <select name="city" lay-filter="city" id="citySelect">
+                        <option value="">请选择</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">区域</label>
+                <div class="layui-input-block">
+                    <input type="text" name="district" placeholder="如：崖州" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">楼层</label>
+                <div class="layui-input-block">
+                    <select name="floor">
+                        <option value="低楼层">低楼层</option>
+                        <option value="中楼层" selected>中楼层</option>
+                        <option value="高楼层">高楼层</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">户型</label>
+                <div class="layui-input-block">
+                    <select name="houseType">
+                        <option>1室1厅</option>
+                        <option>2室1厅</option>
+                        <option selected>2室2厅</option>
+                        <option>3室1厅</option>
+                        <option>3室2厅</option>
+                        <option>4室2厅</option>
+                        <option>4室3厅</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">面积(m²)</label>
+                <div class="layui-input-block">
+                    <input type="number" name="area" value="80" min="10" max="1000" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">朝向</label>
+                <div class="layui-input-block">
+                    <select name="orientation">
+                        <option>南</option>
+                        <option>北</option>
+                        <option>东</option>
+                        <option>西</option>
+                        <option>南北</option>
+                        <option>东南</option>
+                        <option>西南</option>
+                        <option>东北</option>
+                        <option>西北</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">总楼层</label>
+                <div class="layui-input-block">
+                    <input type="number" name="totalFloors" value="20" min="1" max="100" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit lay-filter="doPred" style="width:100%;background:#4b6cb7;">开始预测</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 右侧：结果 + 图表 -->
+    <div class="result-card">
+        <h3>预测结果 &amp; 模型性能</h3>
+        <div id="notTrained" class="not-trained" style="display:none;">
+            模型尚未训练，请先运行训练脚本
+            <div class="tip">在命令行执行：<code>python Predictive/predictive.py</code></div>
+        </div>
+        <div id="resultArea" style="display:none;">
+            <div class="result-price" id="priceVal">--<span> 万元</span></div>
+            <div class="result-range" id="priceRange"></div>
+        </div>
+        <div id="chartsArea">
+            <div class="model-info" id="modelInfo" style="display:none;">
+                模型已就绪 &nbsp;|&nbsp; 共训练 <b id="infoTrees">--</b> 棵树 &nbsp;|
+                特征数 <b>8</b> &nbsp;| 预测方式 XGBoost Regressor
+            </div>
+            <div class="charts-grid" id="chartsGrid" style="display:none;">
+                <div>
+                    <img src="/static/predictive/feature_importance.png" onclick="viewImg(this)" title="特征重要性">
+                    <div class="chart-label">特征重要性</div>
+                </div>
+                <div>
+                    <img src="/static/predictive/pred_vs_true.png" onclick="viewImg(this)" title="预测vs真实">
+                    <div class="chart-label">预测 vs 真实（R²）</div>
+                </div>
+                <div>
+                    <img src="/static/predictive/confusion_matrix.png" onclick="viewImg(this)" title="混淆矩阵">
+                    <div class="chart-label">价格分级混淆矩阵</div>
+                </div>
+                <div>
+                    <img src="/static/predictive/roc_curve.png" onclick="viewImg(this)" title="ROC曲线">
+                    <div class="chart-label">ROC 曲线（含 mAP）</div>
+                </div>
+                <div>
+                    <img src="/static/predictive/pr_curve.png" onclick="viewImg(this)" title="PR曲线">
+                    <div class="chart-label">PR 曲线</div>
+                </div>
+                <div>
+                    <img src="/static/predictive/residual.png" onclick="viewImg(this)" title="残差分布">
+                    <div class="chart-label">残差分布</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+layui.use(['form'], function(){
+    var form = layui.form;
+
+    // 加载城市
+    $.get('/house/cities', function(res){
+        if(res.code===200){
+            $.each(res.data, function(i,c){
+                $('#citySelect').append('<option value="'+c+'">'+c+'</option>');
+            });
+            form.render('select');
+        }
+    });
+
+    // 检查模型状态
+    $.get('/predict/model_status', function(res){
+        if(res.trained){
+            $('#modelStatusBadge').text('模型已就绪').css({'background':'rgba(54,168,94,.25)','color':'#1a7a3f'});
+            $('#chartsGrid').show();
+            $('#modelInfo').show();
+            $('#notTrained').hide();
+        } else {
+            $('#modelStatusBadge').text('未训练').css({'background':'rgba(224,124,57,.25)','color':'#a04010'});
+            $('#notTrained').show();
+            $('#chartsGrid').hide();
+        }
+    });
+
+    // 提交预测
+    form.on('submit(doPred)', function(data){
+        var f = data.field;
+        if(!f.city){ layer.msg('请选择城市',{icon:2}); return false; }
+        layer.load(1);
+        $.ajax({
+            url:'/predict/predict', method:'POST',
+            contentType:'application/json',
+            data: JSON.stringify({
+                city: f.city, district: f.district,
+                floor: f.floor, houseType: f.houseType,
+                area: f.area, orientation: f.orientation,
+                totalFloors: f.totalFloors
+            }),
+            success: function(res){
+                layer.closeAll('loading');
+                if(res.code===200){
+                    $('#resultArea').show();
+                    $('#priceVal').html(res.price+'<span> 万元</span>');
+                    var p = res.price;
+                    var level = p<=100?'低价段':p<=200?'中低价段':p<=400?'中高价段':p<=800?'高价段':'豪宅段';
+                    var low = Math.max(1, (res.price*0.88).toFixed(1));
+                    var high = (res.price*1.12).toFixed(1);
+                    $('#priceRange').html('参考区间：'+low+' ~ '+high+' 万元 &nbsp;|&nbsp; 价格段：'+level);
+                    layer.msg('预测成功',{icon:1,time:1000});
+                } else {
+                    layer.msg(res.msg||'预测失败',{icon:2});
+                }
+            },
+            error: function(){ layer.closeAll('loading'); layer.msg('请求失败',{icon:2}); }
+        });
+        return false;
+    });
+});
+
+function viewImg(el){
+    layer.photos({ photos:{ title:el.title, id:1,
+        data:[{alt:el.title,pid:1,src:el.src,thumb:el.src}] } });
+}
+</script>
+</html>

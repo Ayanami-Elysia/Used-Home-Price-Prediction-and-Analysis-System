@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>数据总览仪表盘</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        body { background: #f0f3f9; margin: 0; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        .db-header {
+            background: linear-gradient(135deg, #3a5ca0, #6690e8);
+            color: #fff;
+            padding: 18px 24px 14px;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        .db-header span { font-size: 13px; font-weight: 400; opacity: .75; margin-left: 12px; }
+        /* 统计卡片 */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            padding: 16px 16px 0;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 10px rgba(75,108,183,.10);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .stat-card .label { font-size: 12px; color: #999; }
+        .stat-card .value { font-size: 26px; font-weight: 700; color: #3a5ca0; }
+        .stat-card .sub   { font-size: 12px; color: #bbb; }
+        /* 图表区 */
+        .chart-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            padding: 14px 16px;
+        }
+        .chart-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(75,108,183,.10);
+            padding: 14px 18px 10px;
+        }
+        .chart-card h3 {
+            font-size: 14px;
+            color: #4b6cb7;
+            margin: 0 0 8px;
+            border-left: 4px solid #4b6cb7;
+            padding-left: 10px;
+        }
+        .chart-box { width: 100%; height: 280px; }
+        .full-card { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+<div class="db-header">数据总览仪表盘 <span>全国二手房数据概览</span></div>
+
+<!-- 统计卡片 -->
+<div class="stat-row">
+    <div class="stat-card">
+        <div class="label">总房源数</div>
+        <div class="value" id="statTotal">--</div>
+        <div class="sub">城市合计</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">全市场均价</div>
+        <div class="value" id="statAvg">--</div>
+        <div class="sub">万元（含所有城市）</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">最高挂牌价</div>
+        <div class="value" id="statMax">--</div>
+        <div class="sub">万元</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">最低挂牌价</div>
+        <div class="value" id="statMin">--</div>
+        <div class="sub">万元</div>
+    </div>
+</div>
+
+<!-- 图表区 -->
+<div class="chart-row">
+    <!-- 各城市房源数量 -->
+    <div class="chart-card">
+        <h3>各城市房源数量分布</h3>
+        <div id="chartCityCount" class="chart-box"></div>
+    </div>
+    <!-- 各城市均价对比 -->
+    <div class="chart-card">
+        <h3>各城市平均价格对比（万元）</h3>
+        <div id="chartCityPrice" class="chart-box"></div>
+    </div>
+    <!-- 城市房源数量+均价组合（全宽） -->
+    <div class="chart-card full-card">
+        <h3>各城市房源数量 vs 均价综合对比</h3>
+        <div id="chartCityCombo" class="chart-box" style="height:300px;"></div>
+    </div>
+</div>
+
+<script>
+var chartCityCount = echarts.init(document.getElementById('chartCityCount'));
+var chartCityPrice = echarts.init(document.getElementById('chartCityPrice'));
+var chartCityCombo = echarts.init(document.getElementById('chartCityCombo'));
+
+$.get('/house/dashboard', function(res) {
+    if (res.code !== 200) return;
+    var s = res.summary;
+    var cs = res.city_stats;
+
+    // 填充统计卡片
+    $('#statTotal').text(s.total.toLocaleString());
+    $('#statAvg').text(s.avg_price);
+    $('#statMax').text(s.max_price);
+    $('#statMin').text(s.min_price);
+
+    var cities    = cs.map(function(d){ return d.city; });
+    var cnts      = cs.map(function(d){ return d.cnt; });
+    var avgPrices = cs.map(function(d){ return d.avg_price; });
+
+    var palette = ['#4b6cb7','#6690e8','#e07c39','#36a85e','#c95b8c','#8e6bbf'];
+
+    // 图1：饼图 - 各城市房源占比
+    chartCityCount.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}套 ({d}%)' },
+        legend: { orient: 'vertical', right: '5%', top: 'center', textStyle: { fontSize: 12 } },
+        series: [{
+            type: 'pie',
+            radius: ['40%','70%'],
+            center: ['40%','50%'],
+            data: cities.map(function(c,i){ return { name: c, value: cnts[i] }; }),
+            label: { formatter: '{b}\n{d}%', fontSize: 11 },
+            emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.2)' } }
+        }]
+    });
+
+    // 图2：横向柱状图 - 各城市均价
+    chartCityPrice.setOption({
+        tooltip: { trigger: 'axis', formatter: '{b}: {c} 万元' },
+        grid: { left: '2%', right: '8%', bottom: '5%', top: '5%', containLabel: true },
+        xAxis: { type: 'value', name: '均价(万元)' },
+        yAxis: { type: 'category', data: cities.slice().reverse() },
+        series: [{
+            type: 'bar',
+            data: avgPrices.slice().reverse(),
+            itemStyle: {
+                color: function(p) { return palette[p.dataIndex % palette.length]; }
+            },
+            label: { show: true, position: 'right', formatter: '{c}万' }
+        }]
+    });
+
+    // 图3：双轴组合图
+    chartCityCombo.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+        legend: { data: ['房源数量','平均价格'], top: 4 },
+        grid: { left: '3%', right: '6%', bottom: '8%', containLabel: true },
+        xAxis: { type: 'category', data: cities },
+        yAxis: [
+            { type: 'value', name: '数量(套)', position: 'left' },
+            { type: 'value', name: '均价(万元)', position: 'right' }
+        ],
+        series: [
+            {
+                name: '房源数量', type: 'bar', yAxisIndex: 0, data: cnts,
+                itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                    { offset: 0, color: '#6690e8' }, { offset: 1, color: '#4b6cb7' }
+                ])},
+                label: { show: true, position: 'top', fontSize: 11 }
+            },
+            {
+                name: '平均价格', type: 'line', yAxisIndex: 1, data: avgPrices,
+                smooth: true,
+                symbol: 'circle', symbolSize: 8,
+                lineStyle: { color: '#e07c39', width: 2 },
+                itemStyle: { color: '#e07c39' },
+                label: { show: true, position: 'top', fontSize: 11, formatter: '{c}万' }
+            }
+        ]
+    });
+});
+
+window.addEventListener('resize', function() {
+    chartCityCount.resize();
+    chartCityPrice.resize();
+    chartCityCombo.resize();
+});
+</script>
+</html>

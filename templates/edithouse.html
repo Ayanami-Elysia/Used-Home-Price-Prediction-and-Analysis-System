@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑房源</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/xadmin.js') }}"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+</head>
+<body>
+<div class="layui-fluid" style="padding:20px;">
+    <form class="layui-form" id="editHouseForm">
+        <input type="hidden" name="id" value="{{ house.id }}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">城市</label>
+            <div class="layui-input-block">
+                <input type="text" name="city" value="{{ house.city or '' }}" required lay-verify="required" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">区域</label>
+            <div class="layui-input-block">
+                <input type="text" name="district" value="{{ house.district or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">房源标题</label>
+            <div class="layui-input-block">
+                <input type="text" name="property" value="{{ house.property or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">地址</label>
+            <div class="layui-input-block">
+                <input type="text" name="address" value="{{ house.address or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">价格(万)</label>
+            <div class="layui-input-block">
+                <input type="number" name="price" value="{{ house.price or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">单价</label>
+            <div class="layui-input-block">
+                <input type="text" name="unitPrice" value="{{ house.unitPrice or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">楼层</label>
+            <div class="layui-input-block">
+                <input type="text" name="floor" value="{{ house.floor or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">总楼层</label>
+            <div class="layui-input-block">
+                <input type="text" name="totalFloors" value="{{ house.totalFloors or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">户型</label>
+            <div class="layui-input-block">
+                <input type="text" name="houseType" value="{{ house.houseType or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">面积</label>
+            <div class="layui-input-block">
+                <input type="text" name="area" value="{{ house.area or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">朝向</label>
+            <div class="layui-input-block">
+                <input type="text" name="orientation" value="{{ house.orientation or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">图片链接</label>
+            <div class="layui-input-block">
+                <input type="text" name="img" value="{{ house.img or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">详情链接</label>
+            <div class="layui-input-block">
+                <input type="text" name="link" value="{{ house.link or '' }}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="editHouse">保存修改</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+<script>
+layui.use('form', function () {
+    var form = layui.form;
+    form.on('submit(editHouse)', function (data) {
+        $.ajax({
+            url: '/house/edit',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data.field),
+            success: function (res) {
+                if (res.code === 200) {
+                    layer.msg('修改成功', { icon: 1, time: 1000 }, function () {
+                        var index = parent.layer.getFrameIndex(window.name);
+                        parent.layer.close(index);
+                        parent.loadData(parent.currentParams);
+                    });
+                } else {
+                    layer.msg(res.msg || '修改失败', { icon: 2 });
+                }
+            },
+            error: function () { layer.msg('请求失败', { icon: 2 }); }
+        });
+        return false;
+    });
+});
+</script>
+</html>

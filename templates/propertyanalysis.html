@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>小区分析</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts-wordcloud/2.1.0/echarts-wordcloud.min.js"></script>
+    <style>
+        body{background:#f0f3f9;margin:0;font-family:'PingFang SC','Microsoft YaHei',sans-serif;}
+        .pa-header{background:linear-gradient(135deg,#8e6bbf,#b89fe8);color:#fff;padding:14px 24px;font-size:18px;font-weight:600;display:flex;align-items:center;gap:12px;}
+        .pa-header span{font-size:13px;font-weight:400;opacity:.8;}
+        .ctrl-bar{padding:10px 16px;display:flex;align-items:center;gap:10px;background:#fff;margin:14px 16px 0;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+        .ctrl-bar label{font-size:13px;color:#555;font-weight:500;}
+        .ctrl-bar select{border:1px solid #d2d9e8;border-radius:4px;padding:5px 10px;font-size:13px;color:#333;outline:none;min-width:130px;}
+        .ctrl-bar button{padding:5px 18px;background:#8e6bbf;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;}
+        .ctrl-bar button:hover{background:#7558a8;}
+        .ctrl-bar .hint{font-size:12px;color:#aaa;}
+        .main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 16px 0;}
+        .chart-card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:14px 18px 10px;}
+        .chart-card h3{font-size:14px;color:#8e6bbf;margin:0 0 8px;border-left:4px solid #8e6bbf;padding-left:10px;}
+        .chart-box{width:100%;height:340px;}
+        .full-card{grid-column:1/-1;}
+        .detail-panel{padding:14px 16px 0;}
+        .detail-card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:16px 20px;}
+        .detail-card h3{font-size:14px;color:#8e6bbf;margin:0 0 12px;border-left:4px solid #8e6bbf;padding-left:10px;}
+        .stat-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;}
+        .stat-item{background:#f8f4ff;border-radius:8px;padding:10px 18px;text-align:center;min-width:90px;}
+        .stat-item .sv{font-size:22px;font-weight:700;color:#8e6bbf;}
+        .stat-item .sl{font-size:11px;color:#999;margin-top:2px;}
+        .detail-charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+        .detail-box{width:100%;height:260px;}
+        .rank-panel{padding:0 16px 16px;}
+        .top-table{width:100%;border-collapse:collapse;font-size:13px;}
+        .top-table th{background:#f3eeff;color:#8e6bbf;padding:7px 10px;text-align:left;}
+        .top-table td{padding:6px 10px;border-bottom:1px solid #f5f5f5;cursor:pointer;}
+        .top-table tr:hover td{background:#faf7ff;}
+        .top-table .rank{color:#8e6bbf;font-weight:700;}
+    </style>
+</head>
+<body>
+<div class="pa-header">小区分析<span>选择城市查看各小区热度词云、排行及详情</span></div>
+
+<div class="ctrl-bar">
+    <label>选择城市：</label>
+    <select id="citySelect"><option value="">请选择城市</option></select>
+    <button onclick="loadPropertyData()">查询</button>
+    <span class="hint">点击词云/图表/表格中的小区名可查看详情</span>
+</div>
+
+<div class="main-grid">
+    <div class="chart-card">
+        <h3>小区热度词云（房源数量）</h3>
+        <div id="chartWordcloud" class="chart-box"></div>
+    </div>
+    <div class="chart-card">
+        <h3>Top 20 小区房源排行</h3>
+        <div id="chartTopBar" class="chart-box"></div>
+    </div>
+    <div class="chart-card full-card">
+        <h3>Top 30 小区均价对比（万元）</h3>
+        <div id="chartPriceBar" class="chart-box" style="height:300px;"></div>
+    </div>
+</div>
+
+<div class="detail-panel" id="detailPanel" style="display:none;">
+    <div class="detail-card">
+        <h3 id="detailTitle">小区详情</h3>
+        <div class="stat-row" id="detailStats"></div>
+        <div class="detail-charts">
+            <div><div id="chartHtype" class="detail-box"></div></div>
+            <div><div id="chartFloor" class="detail-box"></div></div>
+        </div>
+    </div>
+</div>
+
+<div class="rank-panel">
+    <div class="detail-card" id="rankTableCard" style="display:none;">
+        <h3>小区房源排行榜（点击行查看详情）</h3>
+        <table class="top-table">
+            <thead><tr><th>排名</th><th>小区名称</th><th>房源数</th><th>均价(万)</th></tr></thead>
+            <tbody id="rankBody"></tbody>
+        </table>
+    </div>
+</div>
+<script>
+var chartWC  = echarts.init(document.getElementById('chartWordcloud'));
+var chartTop = echarts.init(document.getElementById('chartTopBar'));
+var chartPB  = echarts.init(document.getElementById('chartPriceBar'));
+var chartHT  = null, chartFL = null;
+var currentCity = '', allData = [];
+var layer;
+
+layui.use(['layer'], function(){
+    layer = layui.layer;
+
+    $.get('/house/cities', function(res){
+        if(res.code===200) $.each(res.data, function(i,c){
+            $('#citySelect').append('<option value="'+c+'">'+c+'</option>');
+        });
+    });
+});
+
+function loadPropertyData(){
+    currentCity = $('#citySelect').val();
+    if(!currentCity){ layer.msg('请先选择城市',{icon:2}); return; }
+    layer.load(1);
+    $.get('/house/analysis/property?city='+encodeURIComponent(currentCity)+'&limit=80', function(res){
+        layer.closeAll('loading');
+        if(res.code!==200) return;
+        allData = res.data;
+        renderWordCloud(allData);
+        renderTopBar(allData.slice(0,20));
+        renderPriceBar(allData.slice(0,30));
+        renderRankTable(allData.slice(0,50));
+        $('#rankTableCard').show();
+        $('#detailPanel').hide();
+    });
+}
+
+function renderWordCloud(data){
+    var colors=['#8e6bbf','#6690e8','#36a85e','#e07c39','#c95b8c','#4b6cb7','#b89fe8','#67d98e'];
+    chartWC.setOption({ series:[{
+        type:'wordCloud', shape:'circle',
+        left:'center', top:'center', width:'90%', height:'90%',
+        sizeRange:[12,54], rotationRange:[-45,45], rotationStep:15, gridSize:6,
+        textStyle:{ fontFamily:'Microsoft YaHei', fontWeight:'bold',
+            color:function(){ return colors[Math.floor(Math.random()*colors.length)]; } },
+        emphasis:{ textStyle:{ shadowBlur:10, shadowColor:'#aaa' } },
+        data: data.map(function(d){ return {name:d.name, value:d.value}; })
+    }]}, true);
+    chartWC.off('click'); chartWC.on('click', function(p){ loadDetail(p.name); });
+}
+
+function renderTopBar(data){
+    var names  = data.map(function(d){ return d.name; }).reverse();
+    var values = data.map(function(d){ return d.value; }).reverse();
+    chartTop.setOption({
+        tooltip:{trigger:'axis'},
+        grid:{left:'3%',right:'8%',bottom:'5%',top:'5%',containLabel:true},
+        xAxis:{type:'value',name:'房源数'},
+        yAxis:{type:'category',data:names,axisLabel:{fontSize:10}},
+        series:[{ type:'bar', data:values,
+            itemStyle:{color:new echarts.graphic.LinearGradient(1,0,0,0,[
+                {offset:0,color:'#b89fe8'},{offset:1,color:'#8e6bbf'}])},
+            label:{show:true,position:'right',fontSize:10} }]
+    }, true);
+    chartTop.off('click'); chartTop.on('click',function(p){ loadDetail(names[p.dataIndex]); });
+}
+
+function renderPriceBar(data){
+    var names  = data.map(function(d){ return d.name; });
+    var prices = data.map(function(d){ return d.avg_price; });
+    chartPB.setOption({
+        tooltip:{trigger:'axis',formatter:'{b}<br/>均价：{c}万元'},
+        grid:{left:'2%',right:'2%',bottom:'22%',top:'5%',containLabel:true},
+        xAxis:{type:'category',data:names,axisLabel:{rotate:38,fontSize:10}},
+        yAxis:{type:'value',name:'均价(万元)'},
+        series:[{ type:'bar', data:prices,
+            itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+                {offset:0,color:'#c9a8f0'},{offset:1,color:'#6b3fa8'}])},
+            label:{show:true,position:'top',fontSize:9,formatter:'{c}万'} }]
+    }, true);
+    chartPB.off('click'); chartPB.on('click',function(p){ loadDetail(names[p.dataIndex]); });
+}
+
+function renderRankTable(data){
+    var tbody = $('#rankBody').empty();
+    $.each(data, function(i,d){
+        var name = d.name.replace(/'/g,"\\'");
+        tbody.append('<tr onclick="loadDetail(\u0027'+name+'\u0027)"><td class="rank">'+(i+1)+'</td><td>'+d.name+'</td><td>'+d.value+'</td><td>'+d.avg_price+'</td></tr>');
+    });
+}
+
+function stat(v, unit, label){
+    return '<div class="stat-item"><div class="sv">'+v+'<small style="font-size:13px;">'+unit+'</small></div><div class="sl">'+label+'</div></div>';
+}
+
+function loadDetail(name){
+    $.get('/house/analysis/property_detail?property='+encodeURIComponent(name)
+        +'&city='+encodeURIComponent(currentCity), function(res){
+        if(res.code!==200) return;
+        var s = res.summary;
+        $('#detailTitle').text('【'+name+'】小区详情');
+        $('#detailStats').html(
+            stat(s.cnt,'套','房源数')+
+            stat(s.avg_price,'万','均价')+
+            stat(s.max_price,'万','最高价')+
+            stat(s.min_price,'万','最低价')+
+            stat(s.avg_area,'㎡','均面积')
+        );
+        $('#detailPanel').show();
+        // 户型饼图
+        if(!chartHT) chartHT = echarts.init(document.getElementById('chartHtype'));
+        chartHT.setOption({ title:{text:'户型分布',textStyle:{fontSize:13,color:'#8e6bbf'},left:'center'},
+            tooltip:{trigger:'item',formatter:'{b}: {c}套 ({d}%}'},
+            series:[{type:'pie',radius:['35%','65%'],center:['50%','58%'],
+                data:res.htypes,
+                label:{formatter:'{b}\n{d}%',fontSize:11}}] }, true);
+        // 楼层柱图
+        if(!chartFL) chartFL = echarts.init(document.getElementById('chartFloor'));
+        var fn = res.floors.map(function(d){return d.name;});
+        var fv = res.floors.map(function(d){return d.value;});
+        chartFL.setOption({ title:{text:'楼层分布',textStyle:{fontSize:13,color:'#8e6bbf'},left:'center'},
+            tooltip:{trigger:'axis'},
+            grid:{left:'5%',right:'5%',bottom:'8%',top:'18%',containLabel:true},
+            xAxis:{type:'category',data:fn},
+            yAxis:{type:'value',name:'套数'},
+            series:[{type:'bar',data:fv,barWidth:'45%',
+                itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+                    {offset:0,color:'#b89fe8'},{offset:1,color:'#8e6bbf'}])},
+                label:{show:true,position:'top',fontSize:11}}] }, true);
+        // 滚动到详情
+        document.getElementById('detailPanel').scrollIntoView({behavior:'smooth'});
+    });
+}
+
+window.addEventListener('resize',function(){
+    chartWC.resize(); chartTop.resize(); chartPB.resize();
+    if(chartHT) chartHT.resize();
+    if(chartFL) chartFL.resize();
+});
+</script>
+</body></html>

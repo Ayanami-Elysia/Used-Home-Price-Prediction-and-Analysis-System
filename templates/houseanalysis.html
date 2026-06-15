@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>二手房数据分析</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        body { background: #f5f7fa; margin: 0; }
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 16px;
+        }
+        .chart-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(75,108,183,.10);
+            padding: 16px 20px 10px;
+        }
+        .chart-card h3 {
+            font-size: 15px;
+            color: #4b6cb7;
+            margin: 0 0 10px;
+            border-left: 4px solid #4b6cb7;
+            padding-left: 10px;
+        }
+        .chart-box { width: 100%; height: 300px; }
+        .ctrl-bar {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #fff;
+            margin: 16px 16px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(75,108,183,.08);
+        }
+        .ctrl-bar label { font-size: 13px; color: #555; font-weight: 500; }
+        .ctrl-bar select {
+            border: 1px solid #d2d9e8;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 13px;
+            color: #333;
+            outline: none;
+            min-width: 140px;
+        }
+        .ctrl-bar button {
+            padding: 5px 18px;
+            background: #4b6cb7;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .ctrl-bar button:hover { background: #3a5ca0; }
+        .ctrl-bar .hint { font-size: 12px; color: #aaa; }
+    </style>
+</head>
+<body>
+
+<!-- 全局城市筛选栏 -->
+<div class="ctrl-bar">
+    <label>选择城市：</label>
+    <select id="citySelect">
+        <option value="">全部城市</option>
+    </select>
+    <button onclick="loadAll()">查询</button>
+    <span class="hint">切换城市后点击查询，四张图同步更新</span>
+</div>
+
+<div class="analysis-grid">
+    <!-- 图1：地区分布 -->
+    <div class="chart-card">
+        <h3>地区分布分析（柱状图）</h3>
+        <div id="chartDistrict" class="chart-box"></div>
+    </div>
+
+    <!-- 图2：楼层均价 -->
+    <div class="chart-card">
+        <h3>不同楼层平均价格分析（柱状图）</h3>
+        <div id="chartFloor" class="chart-box"></div>
+    </div>
+
+    <!-- 图3：朝向分布 -->
+    <div class="chart-card">
+        <h3>朝向分布分析（饼图）</h3>
+        <div id="chartOrientation" class="chart-box"></div>
+    </div>
+
+    <!-- 图4：面积分布 -->
+    <div class="chart-card">
+        <h3>面积分布特征（直方图）</h3>
+        <div id="chartArea" class="chart-box"></div>
+    </div>
+</div>
+
+<script>
+var chartDistrict    = echarts.init(document.getElementById('chartDistrict'));
+var chartFloor       = echarts.init(document.getElementById('chartFloor'));
+var chartOrientation = echarts.init(document.getElementById('chartOrientation'));
+var chartArea        = echarts.init(document.getElementById('chartArea'));
+
+// 加载城市列表
+$.get('/house/cities', function(res) {
+    if (res.code === 200) {
+        $.each(res.data, function(i, city) {
+            $('#citySelect').append('<option value="' + city + '">' + city + '</option>');
+        });
+    }
+});
+
+// ── 统一入口：城市筛选联动所有图 ────────────────
+function loadAll() {
+    var city = $('#citySelect').val();
+    loadDistrict(city);
+    loadFloorPrice(city);
+    loadOrientation(city);
+    loadArea(city);
+}
+
+// ── 图1：地区分布 ──────────────────────────────
+function loadDistrict(city) {
+    city = (city !== undefined) ? city : $('#citySelect').val();
+    $.get('/house/analysis/district?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var names  = res.data.map(function(d){ return d.name; });
+        var values = res.data.map(function(d){ return d.value; });
+        chartDistrict.setOption({
+            tooltip: { trigger: 'axis' },
+            grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+            xAxis: {
+                type: 'category',
+                data: names,
+                axisLabel: { rotate: 30, fontSize: 11 }
+            },
+            yAxis: { type: 'value', name: '数量(套)' },
+            series: [{
+                name: '房源数量',
+                type: 'bar',
+                data: values,
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                        { offset: 0, color: '#6690e8' },
+                        { offset: 1, color: '#4b6cb7' }
+                    ])
+                },
+                label: { show: true, position: 'top', fontSize: 10 }
+            }]
+        });
+    });
+}
+
+// ── 图2：楼层均价 ──────────────────────────────
+function loadFloorPrice(city) {
+    city = city || '';
+    $.get('/house/analysis/floor_price?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var floors = res.data.map(function(d){ return d.floor; });
+        var prices = res.data.map(function(d){ return d.avg_price; });
+        chartFloor.setOption({
+            tooltip: { trigger: 'axis', formatter: '{b}<br/>均价：{c} 万元' },
+            grid: { left: '3%', right: '4%', bottom: '10%', containLabel: true },
+            xAxis: { type: 'category', data: floors },
+            yAxis: { type: 'value', name: '均价(万元)' },
+            series: [{
+                name: '平均价格',
+                type: 'bar',
+                data: prices,
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                        { offset: 0, color: '#f7b96e' },
+                        { offset: 1, color: '#e07c39' }
+                    ])
+                },
+                label: { show: true, position: 'top', fontSize: 10, formatter: '{c}万' }
+            }]
+        });
+    });
+}
+
+// ── 图3：朝向分布 ──────────────────────────────
+function loadOrientation(city) {
+    city = city || '';
+    $.get('/house/analysis/orientation?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var pieData = res.data.map(function(d){ return { name: d.name, value: d.value }; });
+        chartOrientation.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}: {c}套 ({d}%)' },
+            legend: { orient: 'vertical', right: '5%', top: 'center', textStyle: { fontSize: 11 } },
+            series: [{
+                name: '朝向',
+                type: 'pie',
+                radius: ['35%', '65%'],
+                center: ['40%', '50%'],
+                data: pieData,
+                emphasis: {
+                    itemStyle: {
+                        shadowBlur: 10,
+                        shadowOffsetX: 0,
+                        shadowColor: 'rgba(0,0,0,0.3)'
+                    }
+                },
+                label: { formatter: '{b}\n{d}%', fontSize: 11 }
+            }]
+        });
+    });
+}
+
+// ── 图4：面积分布 ──────────────────────────────
+function loadArea(city) {
+    city = city || '';
+    $.get('/house/analysis/area?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var order = ['50㎡以下','50-80㎡','80-100㎡','100-120㎡','120-150㎡','150㎡以上'];
+        var map = {};
+        $.each(res.data, function(i, d){ map[d.range] = d.count; });
+        var counts = order.map(function(k){ return map[k] || 0; });
+        chartArea.setOption({
+            tooltip: { trigger: 'axis' },
+            grid: { left: '3%', right: '4%', bottom: '10%', containLabel: true },
+            xAxis: { type: 'category', data: order, name: '面积区间' },
+            yAxis: { type: 'value', name: '数量(套)' },
+            series: [{
+                name: '房源数量',
+                type: 'bar',
+                data: counts,
+                barWidth: '55%',
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                        { offset: 0, color: '#67d98e' },
+                        { offset: 1, color: '#36a85e' }
+                    ])
+                },
+                label: { show: true, position: 'top', fontSize: 11 }
+            }]
+        });
+    });
+}
+
+// 初始加载（全部城市）
+loadAll();
+
+// 响应式
+window.addEventListener('resize', function() {
+    chartDistrict.resize();
+    chartFloor.resize();
+    chartOrientation.resize();
+    chartArea.resize();
+});
+</script>
+</html>

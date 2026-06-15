@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人信息 - 数据分析平台</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/frontend/common.css">
+    <link rel="stylesheet" href="/static/css/frontend/navbar.css">
+    <link rel="stylesheet" href="/static/css/frontend/profile.css">
+    <link rel="stylesheet" href="/static/css/frontend/footer.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    {% include 'frontend/navbar.html' %}
+    
+    <!-- 个人信息页面内容 -->
+    <div id="profile-page">
+        <div class="container profile-container">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="profile-title">
+                    <h2 id="profile-nickname">用户昵称</h2>
+                    <p id="profile-role">用户角色</p>
+                </div>
+            </div>
+            
+            <!-- 查看模式 -->
+            <div id="view-mode">
+                <div class="profile-info">
+                    <div class="info-item">
+                        <label>用户名</label>
+                        <div class="value" id="profile-username">加载中...</div>
+                    </div>
+
+                    <div class="info-item">
+                        <label>邮箱</label>
+                        <div class="value" id="profile-email">加载中...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>电话</label>
+                        <div class="value" id="profile-phone">加载中...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>性别</label>
+                        <div class="value" id="profile-sex">加载中...</div>
+                    </div>
+                    <div class="info-item">
+                        <label>年龄</label>
+                        <div class="value" id="profile-age">加载中...</div>
+                    </div>
+                </div>
+                
+                <div class="profile-actions">
+                    <button class="edit-btn" id="back-to-home-btn">返回首页</button>
+                    <button class="edit-btn" id="edit-profile-btn">编辑信息</button>
+                    <button class="logout-btn" id="profile-logout-btn">退出登录</button>
+                </div>
+            </div>
+            
+            <!-- 编辑模式 -->
+            <div id="edit-mode" style="display: none;">
+                <form id="edit-form">
+                    <div class="profile-info">
+                        <div class="info-item">
+                            <label>用户名</label>
+                            <input type="text" class="form-input" id="edit-username" readonly>
+                        </div>
+                        <div class="info-item">
+                            <label>昵称</label>
+                            <input type="text" class="form-input" id="edit-nickname" placeholder="请输入昵称">
+                        </div>
+                        <div class="info-item">
+                            <label>邮箱</label>
+                            <input type="email" class="form-input" id="edit-email" placeholder="请输入邮箱">
+                        </div>
+                        <div class="info-item">
+                            <label>电话</label>
+                            <input type="tel" class="form-input" id="edit-phone" placeholder="请输入电话号码">
+                        </div>
+                        <div class="info-item">
+                            <label>性别</label>
+                            <select class="form-input" id="edit-sex">
+                                <option value="">请选择性别</option>
+                                <option value="男">男</option>
+                                <option value="女">女</option>
+                            </select>
+                        </div>
+                        <div class="info-item">
+                            <label>年龄</label>
+                            <input type="number" class="form-input" id="edit-age" placeholder="请输入年龄" min="1" max="120">
+                        </div>
+                    </div>
+                    
+                    <div class="profile-actions">
+                        <button type="button" class="edit-btn" id="cancel-edit-btn">取消</button>
+                        <button type="submit" class="save-btn" id="save-profile-btn">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 退出登录确认对话框 -->
+    <div id="logout-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>确认退出</h3>
+                <span class="close" id="close-modal">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p>您确定要退出登录吗？</p>
+            </div>
+            <div class="modal-footer">
+                <button class="edit-btn" id="cancel-logout-btn">取消</button>
+                <button class="logout-btn" id="confirm-logout-btn">确认退出</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 消息提示框 -->
+    <div id="message-box" class="message-box" style="display: none;">
+        <span class="message-icon"></span>
+        <span class="message-text"></span>
+    </div>
+    
+    <!-- 页脚 -->
+    {% include 'frontend/footer.html' %}
+    
+    <!-- 先加载通用导航栏脚本 -->
+    <script src="/static/js/frontend/navbar.js"></script>
+    <!-- 再加载页面特定脚本 -->
+    <script src="/static/js/frontend/profile.js"></script>
+</body>
+</html> 

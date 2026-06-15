@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安居数据 — 全国房信息平台</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/frontend/common.css">
+    <link rel="stylesheet" href="/static/css/frontend/navbar.css">
+    <link rel="stylesheet" href="/static/css/frontend/footer.css">
+    <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:#f7f8fa;color:#222;}
+    .hero{background:linear-gradient(135deg,#1a3a6b 0%,#2d6bb5 55%,#1e9bdc 100%);padding:72px 0 56px;position:relative;overflow:hidden;}
+    .hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E");}
+    .container{max-width:1100px;margin:0 auto;padding:0 20px;position:relative;}
+    .hero-text{text-align:center;margin-bottom:36px;}
+    .hero-text h1{font-size:40px;font-weight:700;color:#fff;line-height:1.25;margin-bottom:10px;text-shadow:0 2px 8px rgba(0,0,0,.25);}
+    .hero-text h1 span{color:#ffe066;}
+    .hero-text p{color:rgba(255,255,255,.82);font-size:15px;}
+    .search-box{background:#fff;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:26px 28px 22px;max-width:900px;margin:0 auto;}
+    .search-tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid #eee;}
+    .search-tab{padding:7px 20px;cursor:pointer;font-size:14px;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.2s;}
+    .search-tab.active{color:#2d6bb5;border-bottom-color:#2d6bb5;font-weight:600;}
+    .search-fields{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;}
+    .sf-group label{display:block;font-size:12px;color:#999;margin-bottom:5px;}
+    .sf-group select,.sf-group input{width:100%;border:1px solid #e0e4ef;border-radius:8px;padding:9px 12px;font-size:14px;color:#333;outline:none;background:#f9fafd;}
+    .sf-group select:focus,.sf-group input:focus{border-color:#2d6bb5;background:#fff;}
+    .search-btn{background:linear-gradient(135deg,#2d6bb5,#1e9bdc);color:#fff;border:none;border-radius:10px;padding:10px 28px;font-size:14px;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+    .search-btn:hover{opacity:.88;}
+    .hot-searches{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .hot-searches span{font-size:12px;color:#aaa;}
+    .hot-tag{background:#eef3fb;color:#2d6bb5;border-radius:20px;padding:3px 12px;font-size:12px;cursor:pointer;transition:.2s;}
+    .hot-tag:hover{background:#2d6bb5;color:#fff;}
+    .stats-bar{background:#fff;border-bottom:1px solid #eee;padding:16px 0;}
+    .stats-bar .container{display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:10px;}
+    .stat-item{text-align:center;}
+    .stat-item .num{font-size:24px;font-weight:700;color:#2d6bb5;}
+    .stat-item .lbl{font-size:12px;color:#999;margin-top:2px;}
+    .results-section{max-width:1100px;margin:28px auto 0;padding:0 20px;display:none;}
+    .results-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+    .results-header h2{font-size:17px;color:#333;}
+    .results-header span{font-size:13px;color:#999;}
+    .house-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+    .house-card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.07);transition:transform .2s,box-shadow .2s;cursor:pointer;}
+    .house-card:hover{transform:translateY(-4px);box-shadow:0 8px 28px rgba(45,107,181,.15);}
+    .house-img{width:100%;height:170px;overflow:hidden;background:#e8eef8;display:flex;align-items:center;justify-content:center;color:#b0bcd8;font-size:34px;}
+    .house-img img{width:100%;height:100%;object-fit:cover;}
+    .house-body{padding:13px 15px;}
+    .house-title{font-size:14px;font-weight:600;color:#222;margin-bottom:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+    .house-meta{font-size:12px;color:#999;display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+    .house-price{display:flex;align-items:baseline;gap:4px;}
+    .house-price .price{font-size:21px;font-weight:700;color:#e35c2a;}
+    .house-price .unit{font-size:12px;color:#aaa;}
+    .house-price .unit-price{margin-left:auto;font-size:11px;color:#999;background:#f5f5f5;border-radius:4px;padding:2px 6px;}
+    .house-tags{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}
+    .house-tag{font-size:11px;padding:2px 7px;border-radius:4px;background:#eef3fb;color:#2d6bb5;}
+    .pagination{display:flex;justify-content:center;align-items:center;gap:6px;margin:28px 0;}
+    .pagination button{padding:6px 14px;border:1px solid #dde2ef;border-radius:6px;background:#fff;font-size:13px;cursor:pointer;color:#555;transition:.2s;}
+    .pagination button:hover,.pagination button.active{background:#2d6bb5;color:#fff;border-color:#2d6bb5;}
+    .no-result{text-align:center;padding:50px 0;color:#bbb;font-size:14px;}
+    .no-result i{font-size:44px;display:block;margin-bottom:10px;}
+    .features-section{max-width:1100px;margin:44px auto 0;padding:0 20px;}
+    .section-title{text-align:center;margin-bottom:28px;}
+    .section-title h2{font-size:24px;font-weight:700;color:#1a3a6b;margin-bottom:6px;}
+    .section-title p{color:#888;font-size:13px;}
+    .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+    .feature-card{background:#fff;border-radius:14px;padding:26px 22px;box-shadow:0 2px 12px rgba(0,0,0,.06);text-align:center;transition:transform .2s;}
+    .feature-card:hover{transform:translateY(-4px);}
+    .feature-icon{width:56px;height:56px;background:linear-gradient(135deg,#eef3fb,#dce8f8);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;color:#2d6bb5;}
+    .feature-card h3{font-size:15px;color:#222;margin-bottom:7px;}
+    .feature-card p{font-size:13px;color:#888;line-height:1.6;}
+    .city-section{max-width:1100px;margin:44px auto 48px;padding:0 20px;}
+    .city-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+    .city-card{background:#fff;border-radius:12px;padding:18px 8px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06);cursor:pointer;transition:.2s;}
+    .city-card:hover{background:#2d6bb5;transform:translateY(-3px);}
+    .city-card:hover .city-name,.city-card:hover .city-cnt{color:#fff;}
+    .city-card .city-icon{font-size:24px;margin-bottom:6px;}
+    .city-card .city-name{font-size:14px;font-weight:600;color:#222;}
+    .city-card .city-cnt{font-size:11px;color:#aaa;margin-top:2px;}
+    </style>
+</head>
+<body>
+{% include 'frontend/navbar.html' %}
+<!--HERO-->
+<section class="hero">
+<div class="container">
+    <div class="hero-text">
+        <h1>找到你心仪的<span>理想居所</span></h1>
+        <p>全国六大城市 · 27,000+ 套真实房源 · 数据持续更新</p>
+    </div>
+    <div class="search-box">
+        <div class="search-tabs">
+            <div class="search-tab active">房源</div>
+
+        </div>
+        <div class="search-fields">
+            <div class="sf-group"><label>城市</label>
+                <select id="sCitySelect"><option value="">全部城市</option></select></div>
+            <div class="sf-group"><label>区域</label>
+                <input type="text" id="sDistrict" placeholder="不限区域"></div>
+            <div class="sf-group"><label>价格范围(万)</label>
+                <select id="sPriceRange">
+                    <option value="">不限价格</option>
+                    <option value="0,100">100万以下</option>
+                    <option value="100,200">100-200万</option>
+                    <option value="200,400">200-400万</option>
+                    <option value="400,800">400-800万</option>
+                    <option value="800,99999">800万以上</option>
+                </select></div>
+            <div class="sf-group"><label>户型</label>
+                <select id="sHouseType">
+                    <option value="">不限户型</option>
+                    <option>1室</option><option>2室</option>
+                    <option>3室</option><option>4室</option>
+                </select></div>
+            <button class="search-btn" id="searchBtn"><i class="fas fa-search"></i>搜索房源</button>
+        </div>
+        <div class="hot-searches">
+            <span>热门：</span>
+            <span class="hot-tag" data-city="三亚">三亚</span>
+            <span class="hot-tag" data-city="深圳">深圳</span>
+            <span class="hot-tag" data-city="广州">广州</span>
+            <span class="hot-tag" data-city="海口">海口</span>
+            <span class="hot-tag" data-city="南宁">南宁</span>
+            <span class="hot-tag" data-city="柳州">柳州</span>
+        </div>
+    </div>
+</div>
+</section>
+<!--STATS-->
+<div class="stats-bar"><div class="container">
+    <div class="stat-item"><div class="num" id="statTotal">27,274</div><div class="lbl">在售房源</div></div>
+    <div class="stat-item"><div class="num">6</div><div class="lbl">覆盖城市</div></div>
+    <div class="stat-item"><div class="num" id="statAvg">--</div><div class="lbl">全市场均价(万)</div></div>
+    <div class="stat-item"><div class="num">实时</div><div class="lbl">数据更新</div></div>
+</div></div>
+<!--RESULTS-->
+<div class="results-section" id="resultsSection">
+    <div class="results-header">
+        <h2 id="resultsTitle">搜索结果</h2>
+        <span id="resultsCount"></span>
+    </div>
+    <div class="house-grid" id="houseGrid"></div>
+    <div class="pagination" id="pagination"></div>
+</div>
+<!--PLACEHOLDER_BOTTOM-->
+<!-- 特色功能 -->
+<section class="features-section" id="featuresSection">
+    <div class="section-title"><h2>平台核心功能</h2><p>专业数据驱动，助你找到最合适的房源</p></div>
+    <div class="features-grid">
+        <div class="feature-card"><div class="feature-icon"><i class="fas fa-search-location"></i></div><h3>智能搜索</h3><p>按城市、区域、价格、户型多维度筛选，快速定位目标房源。</p></div>
+        <div class="feature-card"><div class="feature-icon"><i class="fas fa-chart-bar"></i></div><h3>市场分析</h3><p>地区分布、价格走势、朝向面积等多维可视化，洞察市场规律。</p></div>
+        <div class="feature-card"><div class="feature-icon"><i class="fas fa-brain"></i></div><h3>AI 价格预测</h3><p>基于 XGBoost 模型，输入房源特征即可智能预测参考成交价。</p></div>
+    </div>
+</section>
+<!-- 城市入口 -->
+<section class="city-section">
+    <div class="section-title"><h2>选择城市</h2><p>点击城市快速查看当地房源</p></div>
+    <div class="city-grid" id="cityGrid"></div>
+</section>
+{% include 'frontend/footer.html' %}
+<script src="/static/js/frontend/navbar.js"></script>
+<script src="/static/js/frontend/home.js"></script>
+</body></html>

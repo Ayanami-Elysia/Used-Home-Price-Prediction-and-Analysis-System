@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+<head>
+    <meta charset="UTF-8">
+    <title>影响价格因素分析</title>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+    <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+    <script src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        body { background: #f0f3f9; margin: 0; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        .pf-header {
+            background: linear-gradient(135deg, #36a85e, #67d98e);
+            color: #fff;
+            padding: 14px 24px;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .pf-header span { font-size: 13px; font-weight: 400; opacity: .8; }
+        .ctrl-bar {
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            margin: 14px 16px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+        .ctrl-bar label { font-size: 13px; color: #555; font-weight: 500; }
+        .ctrl-bar select {
+            border: 1px solid #d2d9e8;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 13px;
+            color: #333;
+            outline: none;
+            min-width: 130px;
+        }
+        .ctrl-bar button {
+            padding: 5px 18px;
+            background: #36a85e;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .ctrl-bar button:hover { background: #2d9150; }
+        .ctrl-bar .hint { font-size: 12px; color: #aaa; }
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            padding: 14px 16px;
+        }
+        .chart-card {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.07);
+            padding: 14px 18px 10px;
+        }
+        .chart-card h3 {
+            font-size: 14px;
+            color: #36a85e;
+            margin: 0 0 8px;
+            border-left: 4px solid #36a85e;
+            padding-left: 10px;
+        }
+        .chart-box { width: 100%; height: 300px; }
+        .full-card { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+
+<div class="pf-header">
+    影响价格因素分析
+    <span>从户型、面积、朝向、楼栋层数、城市多维度分析二手房价格影响因素</span>
+</div>
+
+<!-- 城市筛选 -->
+<div class="ctrl-bar">
+    <label>筛选城市：</label>
+    <select id="citySelect">
+        <option value="">全部城市</option>
+    </select>
+    <button onclick="loadAll()">查询</button>
+    <span class="hint">选择城市后点击查询，前四张图同步更新；城市价格对比图始终显示全部城市</span>
+</div>
+
+<div class="chart-grid">
+    <!-- 图1：户型 vs 均价 -->
+    <div class="chart-card">
+        <h3>户型对价格的影响（各户型均价）</h3>
+        <div id="chartHouseType" class="chart-box"></div>
+    </div>
+
+    <!-- 图2：面积段 vs 均价 -->
+    <div class="chart-card">
+        <h3>面积对价格的影响（各面积段均价）</h3>
+        <div id="chartArea" class="chart-box"></div>
+    </div>
+
+    <!-- 图3：朝向 vs 均价 -->
+    <div class="chart-card">
+        <h3>朝向对价格的影响（各朝向均价）</h3>
+        <div id="chartOrientation" class="chart-box"></div>
+    </div>
+
+    <!-- 图4：楼栋层数类型 vs 均价 -->
+    <div class="chart-card">
+        <h3>楼栋高度对价格的影响（各楼栋类型均价）</h3>
+        <div id="chartTotalFloors" class="chart-box"></div>
+    </div>
+
+    <!-- 图5：城市价格区间对比（全宽，固定全部城市） -->
+    <div class="chart-card full-card">
+        <h3>各城市价格区间对比（均价 / 最低价 / 最高价）</h3>
+        <div id="chartCityPrice" class="chart-box" style="height:320px;"></div>
+    </div>
+</div>
+
+<script>
+var chartHouseType   = echarts.init(document.getElementById('chartHouseType'));
+var chartArea        = echarts.init(document.getElementById('chartArea'));
+var chartOrientation = echarts.init(document.getElementById('chartOrientation'));
+var chartTotalFloors = echarts.init(document.getElementById('chartTotalFloors'));
+var chartCityPrice   = echarts.init(document.getElementById('chartCityPrice'));
+
+// 加载城市列表
+$.get('/house/cities', function(res) {
+    if (res.code === 200) {
+        $.each(res.data, function(i, city) {
+            $('#citySelect').append('<option value="' + city + '">' + city + '</option>');
+        });
+    }
+});
+
+function loadAll() {
+    var city = $('#citySelect').val();
+    loadHouseType(city);
+    loadArea(city);
+    loadOrientation(city);
+    loadTotalFloors(city);
+    // 城市对比图固定不加city筛选
+    loadCityPrice();
+}
+
+// ── 图1：户型 vs 均价 ──────────────────────────
+function loadHouseType(city) {
+    city = city || '';
+    $.get('/house/price/housetype?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var names  = res.data.map(function(d){ return d.name; });
+        var prices = res.data.map(function(d){ return d.avg_price; });
+        var cnts   = res.data.map(function(d){ return d.cnt; });
+        chartHouseType.setOption({
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(p) {
+                    return p[0].name + '<br/>均价：' + p[0].value + ' 万元<br/>数量：' + cnts[p[0].dataIndex] + ' 套';
+                }
+            },
+            grid: { left: '3%', right: '4%', bottom: '18%', containLabel: true },
+            xAxis: { type: 'category', data: names, axisLabel: { rotate: 30, fontSize: 11 } },
+            yAxis: { type: 'value', name: '均价(万元)' },
+            series: [{
+                type: 'bar',
+                data: prices,
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                        { offset: 0, color: '#6b9bfa' },
+                        { offset: 1, color: '#3a5ca0' }
+                    ])
+                },
+                label: { show: true, position: 'top', fontSize: 10, formatter: '{c}万' }
+            }]
+        });
+    });
+}
+
+// ── 图2：面积段 vs 均价 ────────────────────────
+function loadArea(city) {
+    city = city || '';
+    var order = ['50㎡以下','50-80㎡','80-100㎡','100-120㎡','120-150㎡','150㎡以上'];
+    $.get('/house/price/area?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var map = {};
+        $.each(res.data, function(i, d){ map[d.range] = { price: d.avg_price, cnt: d.cnt }; });
+        var prices = order.map(function(k){ return map[k] ? map[k].price : 0; });
+        var cnts   = order.map(function(k){ return map[k] ? map[k].cnt : 0; });
+        chartArea.setOption({
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(p) {
+                    return p[0].name + '<br/>均价：' + p[0].value + ' 万元<br/>数量：' + cnts[p[0].dataIndex] + ' 套';
+                }
+            },
+            grid: { left: '3%', right: '4%', bottom: '10%', containLabel: true },
+            xAxis: { type: 'category', data: order, name: '面积区间' },
+            yAxis: { type: 'value', name: '均价(万元)' },
+            series: [{
+                type: 'line',
+                data: prices,
+                smooth: true,
+                symbol: 'circle', symbolSize: 8,
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                        { offset: 0, color: 'rgba(54,168,94,0.35)' },
+                        { offset: 1, color: 'rgba(54,168,94,0.02)' }
+                    ])
+                },
+                lineStyle: { color: '#36a85e', width: 2 },
+                itemStyle: { color: '#36a85e' },
+                label: { show: true, position: 'top', fontSize: 10, formatter: '{c}万' }
+            }]
+        });
+    });
+}
+
+// ── 图3：朝向 vs 均价 ──────────────────────────
+function loadOrientation(city) {
+    city = city || '';
+    $.get('/house/price/orientation?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var names  = res.data.map(function(d){ return d.name; });
+        var prices = res.data.map(function(d){ return d.avg_price; });
+        var cnts   = res.data.map(function(d){ return d.cnt; });
+        chartOrientation.setOption({
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(p) {
+                    return p[0].name + '<br/>均价：' + p[0].value + ' 万元<br/>数量：' + cnts[p[0].dataIndex] + ' 套';
+                }
+            },
+            grid: { left: '3%', right: '4%', bottom: '12%', containLabel: true },
+            xAxis: { type: 'category', data: names, axisLabel: { rotate: 20, fontSize: 11 } },
+            yAxis: { type: 'value', name: '均价(万元)' },
+            series: [{
+                type: 'bar',
+                data: prices,
+                barWidth: '50%',
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                        { offset: 0, color: '#f7b96e' },
+                        { offset: 1, color: '#e07c39' }
+                    ])
+                },
+                label: { show: true, position: 'top', fontSize: 10, formatter: '{c}万' }
+            }]
+        });
+    });
+}
+
+// ── 图4：楼栋高度类型 vs 均价 ──────────────────
+function loadTotalFloors(city) {
+    city = city || '';
+    $.get('/house/price/totalfloors?city=' + encodeURIComponent(city), function(res) {
+        if (res.code !== 200) return;
+        var names  = res.data.map(function(d){ return d.type; });
+        var prices = res.data.map(function(d){ return d.avg_price; });
+        var cnts   = res.data.map(function(d){ return d.cnt; });
+        chartTotalFloors.setOption({
+            tooltip: {
+                trigger: 'item',
+                formatter: function(p) {
+                    return p.name + '<br/>均价：' + prices[p.dataIndex] + ' 万元<br/>占比：' + p.percent + '%';
+                }
+            },
+            legend: { orient: 'vertical', right: '5%', top: 'center', textStyle: { fontSize: 11 } },
+            series: [{
+                type: 'pie',
+                radius: ['35%','65%'],
+                center: ['40%','55%'],
+                data: names.map(function(n, i){
+                    return { name: n, value: cnts[i],
+                        label: { formatter: n + '\n均价' + prices[i] + '万' } };
+                }),
+                emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.2)' } },
+                label: { fontSize: 11 }
+            }]
+        });
+    });
+}
+
+// ── 图5：城市价格区间对比（固定全部城市）──────────
+function loadCityPrice() {
+    $.get('/house/price/city', function(res) {
+        if (res.code !== 200) return;
+        var cities = res.data.map(function(d){ return d.city; });
+        var avgs   = res.data.map(function(d){ return d.avg_price; });
+        var mins   = res.data.map(function(d){ return d.min_price; });
+        var maxs   = res.data.map(function(d){ return d.max_price; });
+        chartCityPrice.setOption({
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['均价','最低价','最高价'], top: 4 },
+            grid: { left: '3%', right: '4%', bottom: '8%', containLabel: true },
+            xAxis: { type: 'category', data: cities },
+            yAxis: { type: 'value', name: '价格(万元)' },
+            series: [
+                {
+                    name: '最高价', type: 'bar', stack: 'price',
+                    data: maxs,
+                    itemStyle: { color: 'rgba(224,124,57,0.25)' },
+                    label: { show: true, position: 'top', fontSize: 10, formatter: function(p){ return maxs[p.dataIndex] + '万'; } }
+                },
+                {
+                    name: '均价', type: 'bar', stack: 'none',
+                    data: avgs,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0,0,0,1,[
+                            { offset: 0, color: '#6690e8' },
+                            { offset: 1, color: '#4b6cb7' }
+                        ])
+                    },
+                    label: { show: true, position: 'top', fontSize: 11, formatter: function(p){ return avgs[p.dataIndex] + '万'; } }
+                },
+                {
+                    name: '最低价', type: 'scatter',
+                    data: mins,
+                    symbolSize: 10,
+                    itemStyle: { color: '#36a85e' },
+                    label: { show: true, position: 'bottom', fontSize: 10, formatter: function(p){ return mins[p.dataIndex] + '万'; } }
+                }
+            ]
+        });
+    });
+}
+
+// 初始加载
+loadAll();
+
+window.addEventListener('resize', function() {
+    chartHouseType.resize();
+    chartArea.resize();
+    chartOrientation.resize();
+    chartTotalFloors.resize();
+    chartCityPrice.resize();
+});
+</script>
+</html>

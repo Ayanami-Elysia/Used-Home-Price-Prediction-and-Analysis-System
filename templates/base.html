@@ -1,0 +1,538 @@
+<!doctype html>
+<html class="x-admin-sm">
+    <head>
+        <meta charset="UTF-8">
+        <title>数据分析系统</title>
+        <meta name="renderer" content="webkit|ie-comp|ie-stand">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+        <meta name="viewport" content="width=device-width,user-scalable=yes, minimum-scale=0.4, initial-scale=0.8,target-densitydpi=low-dpi" />
+        <meta http-equiv="Cache-Control" content="no-siteapp" />
+        <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static',filename='fontAlibaba/iconfont.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+        <!-- <link rel="stylesheet" href="./css/theme5.css"> -->
+        <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+        <script type="text/javascript" src="{{ url_for('static',filename='js/xadmin.js') }}"></script>
+        <script type="text/javascript" src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+        <script>
+            // 启用刷新记忆tab功能
+            var is_remember = false;
+        </script>
+    </head>
+    <body class="index">
+        <!-- 顶部开始 -->
+        <div class="container">
+            <div class="logo">
+                <a href="#">房价分析</a>
+                <div class="logo-icon">😊</div>
+            </div>
+            <div class="left_open">
+                <a><i title="展开左侧栏" class="iconfont">&#xe699;</i></a>
+            </div>
+
+            <ul class="layui-nav right" lay-filter="">
+                <li class="layui-nav-item">
+                    <a href="javascript:;">
+                        <i class="layui-icon layui-icon-face-smile"></i>
+                        欢迎您，管理员
+                    </a>
+                </li>
+
+                <li class="layui-nav-item lafitewu_exit to-index">
+                    <a href="/login"><i class="iconfont">&#xe704;</i>退出</a>
+                </li>
+            </ul>
+        </div>
+        <!-- 顶部结束 -->
+        <!-- 中部开始 -->
+        <!-- 左侧菜单开始 -->
+        <div class="left-nav">
+            <div id="side-nav">
+                <ul id="nav">
+                    <li>
+                        <a href="javascript:;">
+                            <i class="iconfont left-nav-li" lay-tips="工作台">&#xe6fc;</i>
+                            <cite>工作台</cite>
+                            <i class="iconfont nav_right">&#xe697;</i>
+                        </a>
+
+                         <ul class="sub-menu">
+                            <li>
+                                <a onclick="xadmin.add_tab('数据仪表盘','/dashboard')">
+                                    <cite>数据仪表盘</cite></a>
+                            </li>
+
+                        </ul>
+                    </li>
+
+                    <li>
+                        <a href="javascript:;">
+                            <i class="iconfont left-nav-li" lay-tips="用户管理">&#xe702;</i>
+                            <cite>用户管理</cite>
+                            <i class="iconfont nav_right">&#xe697;</i></a>
+                        <ul class="sub-menu">
+                            <li>
+                                <a onclick="xadmin.add_tab('用户列表','/User')">
+                                    <cite>用户列表</cite></a>
+                            </li>
+                            <li>
+                                <a onclick="xadmin.add_tab('管理员列表','/Admin')">
+                                    <cite>管理员列表</cite></a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a href="javascript:;">
+                            <i class="iconfont left-nav-li" lay-tips="房屋管理">&#xe691;</i>
+                            <cite>房屋管理</cite>
+                            <i class="iconfont nav_right">&#xe697;</i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li>
+                                <a onclick="xadmin.add_tab('房屋列表','/houselist')">
+                                    <cite>房屋列表</cite>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a href="javascript:;">
+                            <i class="iconfont left-nav-li" lay-tips="数据分析">&#xe708;</i>
+                            <cite>数据分析</cite>
+                            <i class="iconfont nav_right">&#xe697;</i>
+                        </a>
+                        <ul class="sub-menu">
+                            <li>
+                                <a onclick="xadmin.add_tab('城市分布分析','/houseanalysis')">
+                                    <cite>城市分布分析</cite>
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick="xadmin.add_tab('小区分析','/propertyanalysis')">
+                                    <cite>小区热度分析</cite>
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick="xadmin.add_tab('影响价格因素','/pricefactor')">
+                                    <cite>影响价格因素分析</cite>
+                                </a>
+                            </li>
+                            <li>
+                                <a onclick="xadmin.add_tab('房价预测','/predict')">
+                                    <cite>房价智能预测</cite>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+
+                </ul>
+            </div>
+        </div>
+        <!-- <div class="x-slide_left"></div> -->
+        <!-- 左侧菜单结束 -->
+        <!-- 右侧主体开始 -->
+        <div class="page-content">
+            <div class="layui-tab tab" lay-filter="xbs_tab" lay-allowclose="false">
+                <ul class="layui-tab-title">
+                    <li class="home">
+                        <i class="layui-icon">&#xe68e;</i>我的桌面
+                    </li>
+                </ul>
+                <div class="layui-unselect layui-form-select layui-form-selected" id="tab_right">
+                    <dl>
+                        <dd data-type="this">关闭当前</dd>
+                        <dd data-type="other">关闭其它</dd>
+                        <dd data-type="all">关闭全部</dd></dl>
+                </div>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <!-- welcome -->
+                        <iframe src='/User' frameborder="0" scrolling="yes" class="x-iframe"></iframe>
+                    </div>
+                </div>
+                <div id="tab_show"></div>
+            </div>
+        </div>
+        <div class="page-content-bg"></div>
+
+        <div class="lafitewu_footer">
+            <div class="lafitewu_footer_con">
+                <div class="lafite_f_con_left">
+                    <div class="lafite_font1"></div>
+                    <div class="lafite_font2"></div>
+                </div>
+
+                <div class="lafite_f_con_right"></div>
+            </div>
+        </div>
+        <style id="theme_style"></style>
+        <!-- 右侧主体结束 -->
+        <!-- 中部结束 -->
+    {% block body %}
+
+{% endblock %}
+    </body>
+</html>
+<script>
+layui.use(['laydate', 'form', 'upload'],
+    function() {
+        var $ = layui.jquery
+        $(".layui-tab-title li").click(function() {
+            //console.log($(this));
+        });
+    });
+
+// 菜单记忆功能
+$(function(){
+    // 读取本地存储的菜单状态
+    var openMenus = localStorage.getItem('openMenus');
+    if(openMenus){
+        try {
+            openMenus = JSON.parse(openMenus);
+            // 打开之前保存的菜单
+            for(var i = 0; i < openMenus.length; i++){
+                $('#nav li').eq(openMenus[i]).addClass('open').find('.sub-menu').show();
+            }
+        } catch(e) {
+            console.log('菜单状态恢复失败');
+        }
+    }
+    
+    // 点击菜单时保存状态
+    $('#nav>li>a').click(function(){
+        var $parent = $(this).parent();
+        var isOpen = $parent.hasClass('open');
+        
+        // 保存当前打开的菜单索引
+        var openIndexes = [];
+        $('#nav>li').each(function(index){
+            if($(this).hasClass('open') && (index !== $parent.index() || !isOpen)){
+                openIndexes.push(index);
+            }
+        });
+        
+        // 如果当前菜单要打开，则添加其索引
+        if(!isOpen){
+            openIndexes.push($parent.index());
+        }
+        
+        // 存储打开的菜单状态
+        localStorage.setItem('openMenus', JSON.stringify(openIndexes));
+    });
+});
+</script>
+
+<!-- 添加自定义样式 -->
+<style>
+/* 整体风格优化 */
+body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: #f5f7fa;
+    color: #333;
+}
+
+/* 顶部栏样式优化 */
+.container {
+    background: linear-gradient(90deg, #3a5ca0, #4b6cb7);
+    color: white;
+}
+
+/* 修复顶部右侧文字显示问题 */
+.layui-nav.right {
+    background: none;
+}
+
+.layui-nav.right .layui-nav-item a {
+    color: white !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.layui-nav.right .layui-nav-item a:hover {
+    color: #f0f0f0 !important;
+}
+
+/* logo样式 */
+.logo {
+    position: relative;
+}
+
+.logo a {
+    color: white !important;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.logo-icon {
+    position: absolute;
+    right: -30px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 22px;
+    animation: pulse 2s infinite ease-in-out;
+}
+
+/* 左侧导航栏样式优化 */
+.left-nav {
+    background-color: #f9fafc;
+    box-shadow: 1px 0 5px rgba(0, 0, 0, 0.05);
+}
+
+/* 减小左侧菜单文字大小 */
+.left-nav #nav li a cite {
+    font-size: 13px !important;
+    font-weight: normal;
+}
+
+.left-nav #nav .sub-menu li a cite {
+    font-size: 12px !important;
+}
+
+.left-nav #nav>li>a {
+    padding: 10px 15px 10px 15px;
+}
+
+.left-nav .sub-menu li {
+    padding-left: 0;
+}
+
+.left-nav .sub-menu li a {
+    padding: 8px 15px 8px 30px;
+}
+
+/* 菜单项样式 */
+.left-nav #nav li {
+    border-bottom: 1px solid #f2f2f2;
+}
+
+.left-nav #nav li:hover > a {
+    background: rgba(75, 108, 183, 0.05);
+}
+
+/* 表情符号与主题相关的图标 */
+.emotion-icon {
+    font-size: 18px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+/* 表格样式优化 */
+.layui-table {
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.layui-table thead tr {
+    background-color: #f2f6fc;
+}
+
+.layui-table tbody tr:hover {
+    background-color: rgba(75, 108, 183, 0.05);
+}
+
+/* 分页控件 */
+.layui-laypage a:hover {
+    color: #4b6cb7;
+}
+
+.layui-laypage .layui-laypage-curr .layui-laypage-em {
+    background-color: #4b6cb7;
+}
+
+/* 搜索按钮样式 */
+.layui-btn-normal {
+    background-color: #4b6cb7;
+}
+
+.layui-btn-normal:hover {
+    background-color: #3a5ca0;
+}
+
+/* 添加与人脸表情相关的装饰 */
+.page-content:before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 120px;
+    height: 120px;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="%23e1e5ee" stroke-width="1"><circle cx="50" cy="50" r="40"/><circle cx="35" cy="40" r="5"/><circle cx="65" cy="40" r="5"/><path d="M30 65 C40 75, 60 75, 70 65"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+    opacity: 0.2;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* 修改当前选中的菜单项 */
+.layui-this,
+.layui-this>a,
+.layui-nav-child dd.layui-this,
+.layui-nav-child dd.layui-this a {
+    background-color: rgba(75, 108, 183, 0.1) !important;
+    color: #4b6cb7 !important;
+}
+
+/* 确保所有红色背景都被修改为蓝色 */
+.red-bg,
+.layui-bg-red {
+    background-color: #4b6cb7 !important;
+}
+
+/* 修改菜单激活时的样式 */
+.layui-nav-tree .layui-nav-item.layui-this,
+.layui-nav-tree .layui-nav-item.layui-this>a {
+    background-color: rgba(75, 108, 183, 0.1);
+    color: #4b6cb7;
+}
+
+/* 确保弹窗按钮的样式也被修改 */
+.layui-layer-btn .layui-layer-btn0 {
+    background: #4b6cb7 !important;
+    border-color: #4b6cb7 !important;
+}
+
+/* 覆盖弹窗标题颜色 */
+.layui-layer-title {
+    background: #4b6cb7 !important;
+    color: white !important;
+}
+
+/* 修复单选按钮颜色 */
+.layui-form-radio>i:hover, 
+.layui-form-radioed>i {
+    color: #4b6cb7 !important;
+}
+
+/* 添加情绪识别相关的装饰 */
+.emotion-stats {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(255,255,255,0.8);
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    font-size: 12px;
+    color: #666;
+    max-width: 200px;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+}
+
+.emotion-stats-title {
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #4b6cb7;
+}
+
+.emotion-stats-item {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+}
+
+/* 面部表情相关动画 */
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.emotion-pulse {
+    animation: pulse 2s infinite ease-in-out;
+}
+
+/* 确保所有红色元素都使用面部表情系统的主题色 */
+.layui-btn-danger, 
+.layui-btn-warm,
+.layui-badge,
+.layui-badge-dot {
+    background-color: #4b6cb7 !important;
+}
+
+/* 底部导航栏 */
+.lafitewu_footer {
+    background: linear-gradient(90deg, #3a5ca0 0%, #4b6cb7 100%);
+    color: white;
+}
+
+/* 面部表情相关的强调元素 */
+.face-highlight {
+    position: relative;
+}
+
+.face-highlight:after {
+    content: '😊';
+    position: absolute;
+    font-size: 16px;
+    right: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.7;
+}
+
+/* 确保按钮与登录页一致 */
+button,
+.layui-btn {
+    background: linear-gradient(90deg, #4568b0, #5683d7) !important;
+    color: white !important;
+}
+
+button:hover,
+.layui-btn:hover {
+    background: linear-gradient(90deg, #3b5a99, #4a6baf) !important;
+}
+
+/* 调整表单元素样式 */
+.layui-input:focus,
+.layui-textarea:focus,
+.layui-select:focus {
+    border-color: #4b6cb7 !important;
+}
+
+/* 面部表情检测系统特有的仪表盘样式 */
+.face-dashboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 15px;
+}
+
+.face-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    overflow: hidden;
+    transition: all 0.3s;
+    flex: 1 1 300px;
+}
+
+.face-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.face-card-header {
+    padding: 15px;
+    background: rgba(75, 108, 183, 0.05);
+    color: #4b6cb7;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(75, 108, 183, 0.1);
+}
+
+.face-card-body {
+    padding: 15px;
+}
+
+/* 确保内联样式也被覆盖 */
+[style*="background-color: red"],
+[style*="background-color:#FF5722"],
+[style*="background-color: #FF5722"] {
+    background-color: #4b6cb7 !important;
+}
+</style>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html class="x-admin-sm">
+    
+    <head>
+        <meta charset="UTF-8">
+        <title>用户列表</title>
+        <meta name="renderer" content="webkit">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+        <meta name="viewport" content="width=device-width,user-scalable=yes, minimum-scale=0.4, initial-scale=0.8,target-densitydpi=low-dpi" />
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/font.css') }}">
+           <link rel="stylesheet" href="{{ url_for('static',filename='css/xadmin.css') }}">
+        <script src="{{ url_for('static',filename='lib/layui/layui.js') }}" charset="utf-8"></script>
+        <script type="text/javascript" src="{{ url_for('static',filename='js/xadmin.js') }}"></script>
+          <script type="text/javascript" src="{{ url_for('static',filename='js/jquery.min.js') }}"></script>
+    </head>
+    <body>
+        <div class="layui-fluid">
+            <div class="layui-row layui-col-space15">
+                <div class="layui-col-md12">
+                    <div class="layui-card">
+                        <div class="layui-card-body ">
+                            <form class="layui-form layui-col-space5">
+                                 <div class="layui-input-inline layui-show-xs-block">
+                                    <input type="text" name="username" placeholder="用户名" autocomplete="off" class="layui-input">
+                                </div>
+                              
+                                <div class="layui-input-inline lafite_search layui-show-xs-block">
+                                    <button class="layui-btn" lay-submit="" lay-filter="sreach">
+                                        查询</button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="layui-card-header">
+                            <a class="layui-btn lafite_main_color" onclick="xadmin.open('新增用户','/adduser',600,500)"><i class="layui-icon"></i>新增用户</a>
+                        </div>
+
+                        <div class="layui-card-body">
+                            <table class="layui-table layui-form">
+                                <thead>
+                                    <tr style="background: #F8E5E5;">
+                                        <th>用户编号</th>
+                                        <th>用户名</th>
+                                        <th>密码</th>
+                                        <th>真实姓名</th>
+                                        <th>性别</th>
+                                        <th>年龄</th>
+                                        <th>手机号</th>
+                                        <th>邮箱</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+
+                              
+
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="lafite_pages"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+    <script>
+        layui.use(['laypage', 'laydate', 'form'],
+        function() {
+            var laydate = layui.laydate;
+            var laypage = layui.laypage;
+            var form = layui.form;
+
+            // 初始化加载数据
+            loadData({
+                username: '',
+                page: 1,
+                limit: 20
+            });
+
+            // 监听搜索提交
+            form.on('submit(sreach)', function(data){
+                loadData({
+                    username: data.field.username,
+                    page: 1,
+                    limit: 20
+                });
+                return false;
+            });
+
+            // 分页事件
+            laypage.render({
+                elem: 'lafite_pages',
+                count: 0,
+                theme: '#D91715',
+                jump: function(obj, first) {
+                    if(!first){
+                        loadData({
+                            username: $('input[name="username"]').val(),
+                            page: obj.curr,
+                            limit: obj.limit
+                        });
+                    }
+                }
+            });
+        });
+
+        // 加载数据方法
+        function loadData(params) {
+            $.ajax({
+                url: '/user/userlist',
+                method: 'POST',
+                dataType: 'json',
+                contentType: 'application/json',
+                data: JSON.stringify(params),
+                success: function(response) {
+                    // 清空表格内容
+                    $('tbody').empty();
+                    
+                    // 遍历响应数据并添加到表格
+                    $.each(response.data, function(index, item) {
+                        var tr = $('<tr></tr>');
+                        tr.append('<td>' + (index + 1) + '</td>');
+                        tr.append('<td>' + item.username + '</td>');
+                        tr.append('<td>' + item.password + '</td>');
+                        tr.append('<td>' + item.nickname + '</td>');
+                        tr.append('<td>' + item.sex + '</td>');
+                        tr.append('<td>' + item.age + '</td>');
+                        tr.append('<td>' + item.phone + '</td>');
+                        tr.append('<td>' + item.email + '</td>');
+                        tr.append('<td class="td-manage">' +
+                            '<a onclick="layer.open({type:2,title:\'编辑用户\',area:[\'600px\',\'500px\'],content:\'/user/edituser?id=\'+'+item.id+'})" href="javascript:;" title="编辑">' +
+                            '<i class="layui-icon">&#xe601;</i>' +
+                            '</a>' +
+                            '<a title="删除" onclick="member_del(this,' + item.id + ')" href="javascript:;">' +
+                            '<i class="layui-icon">&#xe640;</i>' +
+                            '</a>' +
+                            '</td>');
+                        $('tbody').append(tr);
+                    });
+                    
+                    // 更新分页总数
+                    layui.laypage.render({
+                        elem: 'lafite_pages',
+                        count: response.total,
+                        limit: params.limit,
+                        curr: params.page,
+                        theme: '#D91715'
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.log('Error: ' + error);
+                    layer.msg('加载数据失败', {icon: 2});
+                }
+            });
+        }
+
+        /*用户-删除*/
+        function member_del(obj, id) {
+            layer.confirm('是否确认删除？',
+            {title:"删除"},
+            function(index) {
+                //发异步删除数据
+                $.ajax({
+                    url: '/user/delete/' + id,
+                    method: 'POST',
+                    success: function(res) {
+                        if(res.code == 200) {
+                            $(obj).parents("tr").remove();
+                            layer.msg('已删除!', {
+                                icon: 1,
+                                time: 1000
+                            });
+                        } else {
+                            layer.msg('删除失败!', {
+                                icon: 2,
+                                time: 1000
+                            });
+                        }
+                    },
+                    error: function() {
+                        layer.msg('删除失败!', {
+                            icon: 2,
+                            time: 1000
+                        });
+                    }
+                });
+            });
+        }
+    </script>
+</html>

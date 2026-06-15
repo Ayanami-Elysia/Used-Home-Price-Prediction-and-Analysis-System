@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户中心 - 二手房分析</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/frontend/common.css">
+    <link rel="stylesheet" href="/static/css/frontend/navbar.css">
+    <link rel="stylesheet" href="/static/css/frontend/footer.css">
+    <link rel="stylesheet" href="/static/css/frontend/user_portal.css">
+</head>
+<body>
+{% include 'frontend/navbar.html' %}
+
+<main class="container up-main">
+    <header class="up-header">
+        <h1><i class="fas fa-home"></i> 用户中心</h1>
+        <p>通过下方标签切换模块：查询浏览、推荐、可视化、房源详情、收藏对比与购房建议等。</p>
+    </header>
+
+    <div class="up-tabs-wrap">
+        <nav class="up-tabs" role="tablist" aria-label="用户中心模块">
+            <button type="button" class="up-tab active" role="tab" aria-selected="true" data-panel="panel-pref-rec">偏好与推荐</button>
+            <button type="button" class="up-tab" role="tab" aria-selected="false" data-panel="panel-search">查询浏览</button>
+            <button type="button" class="up-tab" role="tab" aria-selected="false" data-panel="panel-viz">可视化</button>
+            <button type="button" class="up-tab" role="tab" aria-selected="false" data-panel="panel-detail">房源详情</button>
+            <button type="button" class="up-tab" role="tab" aria-selected="false" data-panel="panel-fav">收藏对比</button>
+            <button type="button" class="up-tab" role="tab" aria-selected="false" data-panel="panel-fb-dec">反馈与决策</button>
+        </nav>
+    </div>
+
+    <div class="up-tab-panels">
+        <div id="panel-pref-rec" class="up-tab-panel active" role="tabpanel">
+            <section class="up-card">
+                <h2>偏好设置（驱动个性化推荐）</h2>
+                <div class="up-grid">
+                    <label>意向城市 <input type="text" id="pref-city" placeholder="如：深圳"></label>
+                    <label>意向区域 <input type="text" id="pref-district" placeholder="关键词，如：南山"></label>
+                    <label>总价下限(万) <input type="number" id="pref-pmin" placeholder="可选"></label>
+                    <label>总价上限(万) <input type="number" id="pref-pmax" placeholder="可选"></label>
+                    <label>户型偏好 <input type="text" id="pref-htype" placeholder="如：三室"></label>
+                </div>
+                <button type="button" class="up-btn primary" id="btn-save-pref">保存偏好</button>
+            </section>
+            <section class="up-card up-card-nested">
+                <h2>个性化推荐</h2>
+                <button type="button" class="up-btn" id="btn-rec">刷新推荐</button>
+                <div id="rec-results" class="up-house-grid"></div>
+            </section>
+        </div>
+
+        <div id="panel-search" class="up-tab-panel" role="tabpanel" hidden>
+            <section class="up-card">
+                <h2>数据查询与浏览</h2>
+                <div class="up-grid">
+                    <label>城市 <input type="text" id="q-city" placeholder="精确城市名"></label>
+                    <label>区域 <input type="text" id="q-district" placeholder="模糊匹配"></label>
+                    <label>最低总价(万) <input type="number" id="q-pmin"></label>
+                    <label>最高总价(万) <input type="number" id="q-pmax"></label>
+                    <label>户型 <input type="text" id="q-htype"></label>
+                </div>
+                <button type="button" class="up-btn primary" id="btn-search">搜索房源</button>
+                <p class="up-hint">搜索后将记录您的检索条件，用于优化推荐。</p>
+                <div id="search-results" class="up-house-grid"></div>
+            </section>
+        </div>
+
+        <div id="panel-viz" class="up-tab-panel" role="tabpanel" hidden>
+            <section class="up-card">
+                <h2>可视化展示</h2>
+                <p class="up-hint">大盘、价格因素、预测等请在独立页面查看（已登录即可访问）。</p>
+                <div class="up-viz-btns" id="viz-btns"></div>
+            </section>
+        </div>
+
+        <div id="panel-detail" class="up-tab-panel" role="tabpanel" hidden>
+            <section class="up-card">
+                <h2>房源详情：历史价格、配套与时限筛选</h2>
+                <div class="up-inline">
+                    <label>房源 ID <input type="number" id="detail-id" placeholder="从搜索或推荐卡片获取"></label>
+                    <label>开始日期 <input type="date" id="detail-d1"></label>
+                    <label>结束日期 <input type="date" id="detail-d2"></label>
+                    <button type="button" class="up-btn" id="btn-detail">加载</button>
+                </div>
+                <div id="detail-panel" class="up-detail-panel"></div>
+            </section>
+        </div>
+
+        <div id="panel-fav" class="up-tab-panel" role="tabpanel" hidden>
+            <section class="up-card">
+                <h2>收藏与对比</h2>
+                <div class="up-row">
+                    <button type="button" class="up-btn" id="btn-fav-refresh">刷新收藏</button>
+                    <button type="button" class="up-btn" id="btn-cmp-refresh">刷新对比栏</button>
+                    <button type="button" class="up-btn ghost" id="btn-cmp-clear">清空对比</button>
+                </div>
+                <h3>我的收藏</h3>
+                <div id="fav-list" class="up-house-grid"></div>
+                <h3>对比清单（最多 4 套）</h3>
+                <div id="cmp-list" class="up-compare-table-wrap"></div>
+            </section>
+        </div>
+
+        <div id="panel-fb-dec" class="up-tab-panel" role="tabpanel" hidden>
+            <section class="up-card">
+                <h2>反馈与评价</h2>
+                <div class="up-grid">
+                    <label>房源 ID（可选） <input type="number" id="fb-hid"></label>
+                    <label>评分 1–5 <input type="number" min="1" max="5" id="fb-rating" value="5"></label>
+                </div>
+                <textarea id="fb-text" rows="3" placeholder="对推荐或房源的意见与建议"></textarea>
+                <button type="button" class="up-btn primary" id="btn-fb">提交反馈</button>
+                <h3>我的反馈记录</h3>
+                <ul id="fb-list" class="up-list"></ul>
+            </section>
+            <section class="up-card up-card-nested">
+                <h2>购房决策建议</h2>
+                <button type="button" class="up-btn" id="btn-decision">生成简要建议</button>
+                <ul id="decision-list" class="up-list"></ul>
+            </section>
+        </div>
+    </div>
+</main>
+
+{% include 'frontend/footer.html' %}
+<script src="/static/js/frontend/navbar.js"></script>
+<script src="/static/js/frontend/user_portal.js"></script>
+</body>
+</html>
